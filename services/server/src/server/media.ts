@@ -11,9 +11,9 @@
 
 import * as crypto from "node:crypto";
 import type * as http from "node:http";
+import { positive } from "@hqchat/common/settings";
 import { DB } from "./db/api";
 import { HttpError, readJson, requireHex, send } from "./http";
-import { positive } from "./limits";
 import { deleteObject, getObject, type R2Config } from "./r2";
 import { uploadRequest } from "./upload-host";
 

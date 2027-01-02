@@ -2,11 +2,11 @@ import * as crypto from "node:crypto";
 import type * as http from "node:http";
 import { core } from "@hqchat/common/core";
 import { logger } from "@hqchat/common/logger";
+import { setting } from "@hqchat/common/settings";
 import { DB, type IdentityRecord } from "./db/api";
 import { EMQX } from "./emqx";
 import { bearer, clientIp, HttpError, type JsonBody, readJson, send, textField } from "./http";
 import { setLanes } from "./lanes";
-import { setting } from "./limits";
 import { PerMinute } from "./per-minute";
 import { resolveTransportInfo } from "./transport-config";
 

@@ -32,6 +32,7 @@ import * as os from "node:os";
 import { startHealthMonitor } from "@hqchat/common/health-monitor";
 import { logger } from "@hqchat/common/logger";
 import { initObservability } from "@hqchat/common/observability";
+import { portSetting, setting } from "@hqchat/common/settings";
 import { listenOn, parseHosts } from "../common/listen";
 import { DecapPool } from "./decap-pool";
 import { createGateway } from "./gateway";
@@ -42,19 +43,19 @@ import { createWebSocketListener } from "./ws-listener";
 
 if (require.main === module) {
   initObservability("noise-gw");
-  const port = Number(process.env.NOISE_GW_PORT || 8443);
-  const healthPort = Number(process.env.NOISE_GW_HEALTH_PORT || process.env.PORT || 8081);
+  const port = portSetting("NOISE_GW_PORT", 8443);
+  const healthPort = portSetting("NOISE_GW_HEALTH_PORT", portSetting("PORT", 8081));
   const keysFile = process.env.NOISE_KEYS_FILE;
   if (!keysFile) throw new Error("NOISE_KEYS_FILE is required");
   const seeds = readKeySeeds(keysFile);
   const keys = loadServerKeys(seeds);
   const pool = new DecapPool(
     keys,
-    Number(process.env.NOISE_GW_WORKERS || Math.max(1, os.cpus().length - 1)),
-    Number(process.env.NOISE_GW_QUEUE || 64),
+    setting("NOISE_GW_WORKERS", Math.max(1, os.cpus().length - 1)),
+    setting("NOISE_GW_QUEUE", 64),
   );
 
-  const upstream = { host: process.env.EMQX_TCP_HOST || "127.0.0.1", port: Number(process.env.EMQX_TCP_PORT || 1883) };
+  const upstream = { host: process.env.EMQX_TCP_HOST || "127.0.0.1", port: portSetting("EMQX_TCP_PORT", 1883) };
   const { server, accept, stats } = createGateway({
     keys,
     decapsulate: (keyId, ct) => pool.decapsulate(keyId, ct),
@@ -73,7 +74,7 @@ if (require.main === module) {
   });
 
   // The same front door inside a WebSocket, for the web server to proxy to.
-  const wsPort = Number(process.env.NOISE_GW_WS_PORT || 0);
+  const wsPort = portSetting("NOISE_GW_WS_PORT", 0);
   if (wsPort) {
     const path = process.env.NOISE_GW_WS_PATH || "/hqn";
     listenOn(

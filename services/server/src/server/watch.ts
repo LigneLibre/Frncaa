@@ -1,8 +1,8 @@
 import { logger } from "@hqchat/common/logger";
+import { setting } from "@hqchat/common/settings";
 import { ping, sweepExpired } from "./db/pg";
 import { usage } from "./db/usage";
 import { EMQX, emqxApi, emqxApiConfigured } from "./emqx";
-import { setting } from "./limits";
 import { onlineWindow } from "./online";
 
 /**

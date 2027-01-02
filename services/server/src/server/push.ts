@@ -1,10 +1,10 @@
 import { logger } from "@hqchat/common/logger";
+import { setting } from "@hqchat/common/settings";
 import mqtt from "mqtt";
 import { keyProblem } from "./apns";
 import { apnsGaps, apnsIntended, apnsSummary } from "./apns-config";
 import { DB } from "./db/api";
 import { fcmGaps, fcmIntended, fcmSummary } from "./fcm-config";
-import { setting } from "./limits";
 import { sendWake, type WakeOutcome } from "./push-send";
 
 /**

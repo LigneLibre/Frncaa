@@ -24,6 +24,7 @@ import { startHealthMonitor } from "@hqchat/common/health-monitor";
 import { logger } from "@hqchat/common/logger";
 import { initObservability } from "@hqchat/common/observability";
 import { idOfSeed, loadSeed, openBot } from "@hqchat/common/seeded-client";
+import { setting } from "@hqchat/common/settings";
 import { q } from "../server/db/pg";
 import { insertRows, Reporter } from "./report";
 import { type Fleet, RealUsers, Sim } from "./sim";
@@ -31,16 +32,15 @@ import { type Fleet, RealUsers, Sim } from "./sim";
 const BASE_URL = (process.env.BASE_URL || "http://127.0.0.1:8090").replace(/\/$/, "");
 const MQTT_URL = process.env.MQTT_URL || undefined;
 const PREFIX = process.env.SIM_PREFIX || "echo_";
-const COUNT = Number(process.env.SIM_COUNT || 10);
+const COUNT = setting("SIM_COUNT", 10);
 const STATE_DIR = process.env.SIM_STATE_DIR || path.join(process.cwd(), ".sim");
-const REPORT_MS = Number(process.env.SIM_REPORT_MS || 3_600_000);
+const REPORT_MS = setting("SIM_REPORT_MS", 3_600_000);
 
 function main(): void {
   initObservability("sim");
   startHealthMonitor();
-  if (!Number.isInteger(COUNT) || COUNT < 2 || COUNT > 99) throw new Error(`SIM_COUNT=${COUNT}: 2 to 99 sims`);
-  if (!Number.isInteger(REPORT_MS) || REPORT_MS < 60_000)
-    throw new Error(`SIM_REPORT_MS=${REPORT_MS}: at least a minute`);
+  if (COUNT < 2 || COUNT > 99) throw new Error(`SIM_COUNT=${COUNT}: 2 to 99 sims`);
+  if (REPORT_MS < 60_000) throw new Error(`SIM_REPORT_MS=${REPORT_MS}: at least a minute`);
   const given = (process.env.SIM_SEEDS || "").split(/\s+/).filter(Boolean);
   if (given.length > 0 && given.length < COUNT)
     throw new Error(`SIM_SEEDS has ${given.length} seeds for ${COUNT} sims`);

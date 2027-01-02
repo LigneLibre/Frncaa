@@ -2,7 +2,7 @@ import * as crypto from "node:crypto";
 import type * as http from "node:http";
 import { core, isPeerId } from "@hqchat/common/core";
 import { logger } from "@hqchat/common/logger";
-import { setting } from "./limits";
+import { setting } from "@hqchat/common/settings";
 import { DONATIONS_ENABLED } from "../common/config";
 import {
   type AdminRefusal,

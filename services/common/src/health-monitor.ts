@@ -1,6 +1,7 @@
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { logger } from "./logger";
 import { Sentry, sentryEnabled } from "./observability";
+import { setting } from "./settings";
 
 export type HealthStatus = "ok" | "warn" | "crit";
 
@@ -25,20 +26,15 @@ export interface Assessment {
   tripped: string[];
 }
 
-function envNum(name: string, def: number): number {
-  const v = Number(process.env[name]);
-  return Number.isFinite(v) && v > 0 ? v : def;
-}
-
 /** Defaults, each overridable as HEALTH_<NAME>. */
 export function thresholdsFromEnv(): Thresholds {
   return {
-    loopWarnMs: envNum("HEALTH_LOOP_WARN_MS", 100),
-    loopCritMs: envNum("HEALTH_LOOP_CRIT_MS", 500),
-    rssWarnMB: envNum("HEALTH_RSS_WARN_MB", 700),
-    rssCritMB: envNum("HEALTH_RSS_CRIT_MB", 900),
-    handlesWarn: envNum("HEALTH_HANDLES_WARN", 6000),
-    handlesCrit: envNum("HEALTH_HANDLES_CRIT", 12000),
+    loopWarnMs: setting("HEALTH_LOOP_WARN_MS", 100),
+    loopCritMs: setting("HEALTH_LOOP_CRIT_MS", 500),
+    rssWarnMB: setting("HEALTH_RSS_WARN_MB", 700),
+    rssCritMB: setting("HEALTH_RSS_CRIT_MB", 900),
+    handlesWarn: setting("HEALTH_HANDLES_WARN", 6000),
+    handlesCrit: setting("HEALTH_HANDLES_CRIT", 12000),
   };
 }
 
@@ -89,7 +85,7 @@ export function createAlerter(opts: { cooldownMs: number; now?: () => number }) 
  */
 export function startHealthMonitor(): void {
   const thresholds = thresholdsFromEnv();
-  const alert = createAlerter({ cooldownMs: envNum("HEALTH_ALERT_COOLDOWN_MS", 60_000) });
+  const alert = createAlerter({ cooldownMs: setting("HEALTH_ALERT_COOLDOWN_MS", 60_000) });
   const hist = monitorEventLoopDelay({ resolution: 10 });
   hist.enable();
   setInterval(
@@ -107,6 +103,6 @@ export function startHealthMonitor(): void {
       if (a.status === "crit") logger.error(line);
       else logger.warn(line);
     },
-    envNum("HEALTH_SAMPLE_MS", 5000),
+    setting("HEALTH_SAMPLE_MS", 5000),
   ).unref();
 }

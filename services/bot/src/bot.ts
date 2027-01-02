@@ -38,6 +38,7 @@ import { startHealthMonitor } from "@hqchat/common/health-monitor";
 import { logger } from "@hqchat/common/logger";
 import { initObservability } from "@hqchat/common/observability";
 import { idOfSeed, loadSeed, openBot } from "@hqchat/common/seeded-client";
+import { setting } from "@hqchat/common/settings";
 import { type Assistant, MODEL, openAssistant } from "./assistant";
 import { IdSet } from "./ids";
 import { Quota } from "./quota";
@@ -122,7 +123,7 @@ export const WELCOME_DELAY: WelcomeDelay = {
   ...welcomeDelayFrom(process.env),
   draw: (min, max) => (max > min ? crypto.randomInt(min, max + 1) : min),
 };
-const AI_DAILY_LIMIT = positive(process.env.BOT_AI_DAILY_LIMIT) ?? 2000;
+const AI_DAILY_LIMIT = setting("BOT_AI_DAILY_LIMIT", 2000);
 /** Longer messages are refused, not cut: a cut question gets a wrong answer. */
 export const AI_MAX_INPUT = 4000;
 /** Exchanges remembered per friend, in memory only. */
@@ -142,11 +143,6 @@ const WELCOME = (name: string, ai: boolean) =>
     "",
     "try /help for what i can do, or just say hello.",
   ].join("\n");
-
-function positive(value: string | undefined): number | undefined {
-  const n = Number(value);
-  return Number.isInteger(n) && n > 0 ? n : undefined;
-}
 
 /** The ids already welcomed, persisted so a restart never greets twice. */
 export class Greeted extends IdSet {}

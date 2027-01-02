@@ -4,6 +4,7 @@ import * as http from "node:http";
 import { startHealthMonitor } from "@hqchat/common/health-monitor";
 import { logger } from "@hqchat/common/logger";
 import { initObservability } from "@hqchat/common/observability";
+import { portSetting } from "@hqchat/common/settings";
 import { listenOn, parseHosts } from "../common/listen";
 import { createApiHandler } from "./api";
 import { createAuthHandler, INTERNAL_MQTT_USER } from "./auth";
@@ -27,7 +28,7 @@ import { startWatch, watchStatus } from "./watch";
  * auth hook and the push bridge in this process.
  */
 
-const PORT = Number(process.env.PORT || 8090);
+const PORT = portSetting("PORT", 8090);
 const VERSION = process.env.SERVER_VERSION || "dev";
 
 /** Routes a request to /health, the auth service or the REST API. */

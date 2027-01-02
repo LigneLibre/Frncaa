@@ -1,5 +1,5 @@
 import { logger } from "@hqchat/common/logger";
-import { setting } from "../limits";
+import { setting } from "@hqchat/common/settings";
 import { one, tx } from "./pg";
 
 /** One-time prekeys kept per account; an upload past it drops the oldest. */

@@ -1,7 +1,7 @@
 import { logger } from "@hqchat/common/logger";
+import { setting } from "@hqchat/common/settings";
 import { DB } from "./db/api";
 import { EMQX } from "./emqx";
-import { setting } from "./limits";
 
 /** Changes of one account's word on the lanes, per hour, that its friends are told of at once. */
 const LANE_CHANGES_TOLD_PER_HOUR = setting("LANE_CHANGES_TOLD_PER_HOUR", 6);
