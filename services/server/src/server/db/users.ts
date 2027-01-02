@@ -206,6 +206,9 @@ async function moveAccount(c: PoolClient, from: string, to: string): Promise<Omi
   return { friends: moved.rows.map((r) => r.friend), groups };
 }
 
+/** Whether an id is banned, or the v2 id its key had: a ban from before protocol v3 follows the key. */
+const BANNED_BY_KEY = `SELECT 1 FROM banned_ids WHERE id = $1 OR id = encode(pk_digest($2), 'hex')`;
+
 /** Accounts: identities, usernames, account deletion and bans. */
 export const users = {
   /**
@@ -226,7 +229,9 @@ export const users = {
         [id, pk, record.prekeyRoot.toLowerCase(), record.epoch],
       );
       if (!res.rowCount) {
-        if (await users.isBanned(id, pk)) throw new Error("BANNED");
+        // On the transaction's own connection, so a sign-in takes one, not two.
+        const banned = await c.query(BANNED_BY_KEY, [id, pk]);
+        if (banned.rowCount) throw new Error("BANNED");
         return null;
       }
       const legacy = await c.query<{ id: string }>(
@@ -245,10 +250,7 @@ export const users = {
    */
   async isBanned(id: string, publicKey?: string): Promise<boolean> {
     const row = publicKey
-      ? await one(`SELECT 1 FROM banned_ids WHERE id = $1 OR id = encode(pk_digest($2), 'hex')`, [
-          id,
-          publicKey.toLowerCase(),
-        ])
+      ? await one(BANNED_BY_KEY, [id, publicKey.toLowerCase()])
       : await one(`SELECT 1 FROM banned_ids WHERE id = $1`, [id]);
     return row !== null;
   },
