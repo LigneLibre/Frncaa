@@ -11,7 +11,7 @@ export class Paced {
 
   constructor(
     private readonly windowMs: number,
-    private readonly now: () => number = Date.now,
+    private readonly now: () => number = () => Date.now(),
   ) {}
 
   /** Runs `send` now, or once when `key`'s window ends; true when it ran now. */
