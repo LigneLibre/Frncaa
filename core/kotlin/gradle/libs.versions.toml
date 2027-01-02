@@ -1,8 +1,8 @@
 # One set of versions for the core's Kotlin build and the app (apps/kotlin).
 [versions]
-agp = "8.13.0"
-kotlin = "2.2.20"
-jna = "5.17.0"
+agp = "9.5.3"
+kotlin = "2.5.0"
+jna = "5.19.1"
 junit = "4.13.2"
 androidx-test-runner = "1.6.2"
 androidx-test-ext = "1.2.1"
