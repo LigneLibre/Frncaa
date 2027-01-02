@@ -469,8 +469,8 @@ fn a_failure_is_worded_and_a_report_is_sorted_by_the_core() {
 
 #[test]
 fn a_username_is_judged_by_the_cores_rule() {
-    assert_eq!(hqchat_ffi::username_sanitized(" a-l_1 ".into()), "al_1");
-    assert_eq!(hqchat_ffi::username_rejection("alice".into()), None);
-    assert!(hqchat_ffi::username_rejection("Admin".into()).is_some());
-    assert!(hqchat_ffi::username_hint().contains("letters"));
+    assert_eq!(username_sanitized(" a-l_1 ".into()), "al_1");
+    assert_eq!(username_rejection("alice".into()), None);
+    assert!(username_rejection("Admin".into()).is_some());
+    assert!(username_hint().contains("letters"));
 }
