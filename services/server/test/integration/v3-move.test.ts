@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import * as crypto from "node:crypto";
 import { test } from "node:test";
 import { DB } from "../../src/server/db/api";
-import { one, q } from "../../src/server/db/pg";
+import { one, pool, q } from "../../src/server/db/pg";
 import { createUser, testIdentity } from "../helpers/fixtures";
 import { closePg, requirePg } from "../pg-helper";
 
@@ -27,6 +27,21 @@ async function legacyUser(pk: string, username?: string): Promise<string> {
 async function count(sql: string, params: unknown[]): Promise<number> {
   return (await one<{ n: number }>(`SELECT count(*)::int AS n FROM (${sql}) x`, params))!.n;
 }
+
+test("more accounts than the pool has connections sign in again at once", async () => {
+  // Each takes one connection, so the rest wait their turn and all are answered.
+  const back = Array.from({ length: pool.options.max * 3 }, () => testIdentity(randomKey()));
+  try {
+    for (const { id, record } of back) await DB.ensureUser(id, record);
+    const again = await Promise.all(back.map(({ id, record }) => DB.ensureUser(id, record)));
+    assert.deepEqual(
+      again,
+      back.map(() => null),
+    );
+  } finally {
+    await q(`DELETE FROM users WHERE id = ANY($1::text[])`, [back.map((b) => b.id)]);
+  }
+});
 
 test("the first v3 sign-in moves a v2 account, and only once", async () => {
   const pk = randomKey();
