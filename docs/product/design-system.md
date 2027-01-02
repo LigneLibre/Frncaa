@@ -31,7 +31,7 @@ first.
 | `onGreen` | `#06140c` | ink on a green fill |
 | `textOnCard`, `textOff` | `#cdcfd6`, `#8a8c96` | card body, disabled label |
 | `inkOnGreenBubble` / `inkOnGreyBubble` | `#eafff4` / `#dfe1e8` | message text |
-| `hairline`, `fillSoft` | white 10% / 4% | dividers, faint fills |
+| `hairline` | white 10% | dividers |
 | `surface` / `surfaceBorder` | `#15161c` / white 12% | cards, list rows, bubbles: solid, so the backdrop's scanlines never run under text |
 | `control` / `controlBorder` | `#22242d` / white 34% | the fill and outline of a neutral control |
 | `controlOff` | `#1a1b21` | a disabled control's fill |

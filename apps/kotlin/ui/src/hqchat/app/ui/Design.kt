@@ -107,7 +107,6 @@ object HQColor {
     val inkOnGreenBubble = Color(0xFFEAFFF4)
     val inkOnGreyBubble = Color(0xFFDFE1E8)
     val hairline = Color.White.copy(alpha = 0.10f)
-    val fillSoft = Color.White.copy(alpha = 0.04f)
     val menu = Color(0xFF1B1C23)
 
     // Solid, so a card or a control reads the same over the backdrop's glows.

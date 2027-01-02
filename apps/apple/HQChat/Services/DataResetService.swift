@@ -224,49 +224,4 @@ class DataResetService {
         return appSupport.appendingPathComponent("default.store").path
         #endif
     }
-    
-    /// Delete the SwiftData database file directly (use with caution)
-    /// - Returns: True if successful, false otherwise
-    static func deleteDatabaseFile() -> Bool {
-        guard let dbPath = getDatabasePath() else {
-            return false
-        }
-        
-        let fileManager = FileManager.default
-        if fileManager.fileExists(atPath: dbPath) {
-            do {
-                try fileManager.removeItem(atPath: dbPath)
-                Log.storage.info("✅ Deleted database file at: \(String(describing: dbPath))")
-                return true
-            } catch {
-                Log.storage.error("❌ Failed to delete database file: \(String(describing: error))")
-                return false
-            }
-        }
-        
-        return true // File doesn't exist, consider it success
-    }
-    
-    /// Print a summary of all data locations (for debugging)
-    static func printDataLocations() {
-        Log.storage.info("📁 Data Locations:")
-        Log.storage.info("  Keychain:")
-        Log.storage.info("    - Profiles: app.hqchat.profile.{profileId}")
-        Log.storage.info("  UserDefaults:")
-        Log.storage.info("    - app.hqchat.currentUsername")
-        if let dbPath = getDatabasePath() {
-            Log.storage.info("  SwiftData Database:")
-            Log.storage.info("    - \(String(describing: dbPath))")
-            let fileManager = FileManager.default
-            if fileManager.fileExists(atPath: dbPath) {
-                if let attributes = try? fileManager.attributesOfItem(atPath: dbPath),
-                   let size = attributes[.size] as? Int64 {
-                    Log.storage.info("    - Size: \(String(describing: ByteCountFormatter.string(fromByteCount: size, countStyle: .file)))")
-                }
-            } else {
-                Log.storage.info("    - File does not exist")
-            }
-        }
-    }
 }
-

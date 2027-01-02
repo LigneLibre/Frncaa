@@ -94,12 +94,6 @@ enum BiometricAudit {
         return try await body()
     }
 
-    /// Total prompts observed, for a one-line summary.
-    static var promptCount: Int {
-        lock.lock(); defer { lock.unlock() }
-        return prompts
-    }
-
     static func summary() -> String {
         lock.lock(); defer { lock.unlock() }
         return "[bio] \(prompts) prompt(s) across \(sequence) protected Keychain call(s)"

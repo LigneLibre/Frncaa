@@ -2,10 +2,8 @@ import SwiftUI
 
 #if os(macOS) || targetEnvironment(macCatalyst)
 import AppKit
-typealias ColorType = NSColor
 #elseif os(iOS)
 import UIKit
-typealias ColorType = UIColor
 #endif
 
 extension Color {
@@ -17,14 +15,4 @@ extension Color {
         return Color(UIColor.systemBackground)
         #endif
     }
-    
-    /// Cross-platform window background color
-    static var windowBackground: Color {
-        #if os(macOS) || targetEnvironment(macCatalyst)
-        return Color(NSColor.windowBackgroundColor)
-        #elseif os(iOS)
-        return Color(UIColor.systemBackground)
-        #endif
-    }
 }
-

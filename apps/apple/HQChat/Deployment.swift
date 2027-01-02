@@ -46,7 +46,6 @@ enum Deployment {
     static var siteURL: URL { URL(string: "https://\(siteHost)")! }
     static var eulaURL: URL { siteURL.appendingPathComponent("eula") }
     static var privacyURL: URL { siteURL.appendingPathComponent("privacy") }
-    static var termsURL: URL { siteURL.appendingPathComponent("terms") }
     static var supportURL: URL { siteURL.appendingPathComponent("support") }
 
     /// SHA-256 of the server's SubjectPublicKeyInfo, base64: the TLS pins.

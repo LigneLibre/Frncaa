@@ -370,13 +370,6 @@ class AppState: ObservableObject {
         chat.reconnect()
     }
 
-    /// Back in front: catch up, and reconnect if the link did not survive.
-    func reconnectIfNeeded() async {
-        await refreshAnnouncement()
-        guard hasActiveProfile, let chat else { return }
-        chat.start()
-    }
-
     /// Reads the site's announcement feed, at most every five minutes. Any
     /// failure keeps what is shown: the feed is news, never a gate.
     func refreshAnnouncement() async {

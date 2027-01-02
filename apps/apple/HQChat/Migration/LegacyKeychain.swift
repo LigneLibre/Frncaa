@@ -133,31 +133,6 @@ enum LegacyIdentity {
         return status == errSecSuccess || status == errSecInteractionNotAllowed
     }
 
-    /// Reads the secret key. On a tier that holds its key for the session the
-    /// unlock's context opens it; otherwise the Keychain asks once more, as
-    /// 3.1.1 did for every sign-in.
-    static func readSecretKey(profileID: UUID) -> Data? {
-        let tier = KeyProtectionTier.stored(for: profileID.uuidString)
-        let shared = tier.holdsKeyForSession ? MessageKeyStore.sharedAuthenticatedContext() : nil
-        let context = shared ?? LAContext()
-        context.localizedReason = "Update your Frncaa data"
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service(profileID),
-            kSecReturnData as String: true,
-            kSecMatchLimit as String: kSecMatchLimitOne,
-            kSecUseAuthenticationContext as String: context,
-        ]
-        var result: AnyObject?
-        let status = BiometricCoordinator.withPrompt {
-            BiometricAudit.measure("SecItemCopyMatching", item: "3.1.1 identity key", expectsPrompt: shared == nil) {
-                SecItemCopyMatching(query as CFDictionary, &result)
-            }
-        }
-        guard status == errSecSuccess else { return nil }
-        return result as? Data
-    }
-
     /// False when the Keychain refused the delete (an absent key is not a refusal).
     @discardableResult
     static func delete(profileID: UUID) -> Bool {

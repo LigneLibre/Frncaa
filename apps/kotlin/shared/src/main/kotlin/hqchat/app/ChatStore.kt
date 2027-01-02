@@ -353,7 +353,6 @@ class ChatStore(
     @Volatile var username: String? = null
 
     var onAccountDeleted: (() -> Unit)? = null
-    var onLegacyIdentity: (() -> Unit)? = null
     var onEffect: ((Effect) -> Unit)? = null
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -393,9 +392,6 @@ class ChatStore(
         }
         try {
             commands.run(Command("unlock") { e, now -> e.unlock(now) })
-        } catch (e: CoreException.LegacyIdentity) {
-            onLegacyIdentity?.invoke()
-            return false
         } catch (e: CoreException) {
             _state.update { it.copy(unlockDeclined = false, unlockFailed = AppError.of(e).message) }
             return false

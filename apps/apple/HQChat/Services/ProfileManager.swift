@@ -222,15 +222,4 @@ enum ProfileError: LocalizedError, WordedError {
     }
 
     var words: String { errorDescription ?? AppError.notDone }
-
-    /// Whether trying again could work.
-    var isRecoverable: Bool {
-        switch self {
-        case .keyDestroyedByEnrolmentChange, .keyDestroyedByPasscodeRemoval:
-            return false
-        default:
-            return true
-        }
-    }
 }
-

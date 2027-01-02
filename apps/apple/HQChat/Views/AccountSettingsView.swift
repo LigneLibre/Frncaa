@@ -253,21 +253,3 @@ struct AccountSettingsView: View {
         }
     }
 }
-
-/// A label/value pair in the settings idiom.
-private struct LabeledRow: View {
-    let label: String
-    let value: String
-
-    var body: some View {
-        HStack {
-            Text(label)
-                .font(HQFont.ui(13))
-                .foregroundColor(HQColor.textSecond)
-            Spacer()
-            Text(value)
-                .font(HQFont.ui(14, weight: .medium))
-                .foregroundColor(HQColor.textPrimary)
-        }
-    }
-}

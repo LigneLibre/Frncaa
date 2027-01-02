@@ -56,7 +56,6 @@ enum HQColor {
 
     // Hairlines / fills
     static let hairline    = Color.white.opacity(0.10)
-    static let fillSoft     = Color.white.opacity(0.04)
 
     // Surfaces a finger lands on. A card is a solid step above the backdrop,
     // so its text never sits on the scanlines; a control is a step above the

@@ -887,8 +887,8 @@ test("the former address still leads released apps to what they ask it for", asy
   // there and open the legal pages there. Each must land on the same thing.
   const swift = readFileSync(join(REPO, "apps/apple/HQChat/Deployment.swift"), "utf8");
   const asked = [...swift.matchAll(/siteURL\.appendingPathComponent\("([^"]+)"\)/g)].map((m) => `/${m[1]}`);
-  assert.ok(asked.length >= 4, "could not read the app's site links from Deployment.swift");
-  for (const path of [...asked, "/announcement.json"]) {
+  assert.ok(asked.length >= 3, "could not read the app's site links from Deployment.swift");
+  for (const path of [...asked, "/terms", "/announcement.json"]) {
     const old = await worker.fetch(new Request(`${SERVER_ORIGIN}${path}`));
     assert.equal(old.status, 301, path);
     const landed = await worker.fetch(new Request(old.headers.get("location")));

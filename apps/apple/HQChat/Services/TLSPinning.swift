@@ -64,9 +64,6 @@ enum ServerConfig {
            !s.isEmpty, let url = URL(string: s) { return url }
         return URL(string: "wss://\(host)/mqtt")!
     }
-
-    /// The origin as the user typed/stored it per profile, for display.
-    static var displayOrigin: String { httpsOrigin }
 }
 
 /// What the configured pin list allows.
@@ -110,23 +107,9 @@ enum PinPolicy: Equatable {
 /// Used by every request and WebSocket the core makes. Fails closed when pins
 /// are configured, and when the list is malformed; with none configured it
 /// still requires valid system trust.
-final class TLSPinningDelegate: NSObject, URLSessionDelegate, URLSessionWebSocketDelegate, @unchecked Sendable {
+final class TLSPinningDelegate: NSObject, URLSessionDelegate, Sendable {
 
     private let policy: PinPolicy
-
-    /// Result of the WebSocket handshake, recorded whether or not anyone is
-    /// currently awaiting it (the delegate callback can land first).
-    private enum Handshake {
-        case open
-        case failed(Error)
-    }
-
-    private let lock = NSLock()
-    private var handshake: Handshake?
-    private var waiter: CheckedContinuation<Void, Error>?
-    /// Called on the first terminal outcome, so a transport can react without
-    /// polling (the MQTT client uses it to surface a drop as `.disconnected`).
-    private var onClose: ((Error) -> Void)?
 
     init(policy: PinPolicy = .configured) {
         self.policy = policy
@@ -141,94 +124,6 @@ final class TLSPinningDelegate: NSObject, URLSessionDelegate, URLSessionWebSocke
             Log.network.error("❌ TLS pinning: a configured pin is not a base64 SHA-256 digest — every connection is refused")
         }
         super.init()
-    }
-
-    // MARK: - Handshake signalling
-
-    /// Suspends until the WebSocket handshake opens, or throws the transport
-    /// error that stopped it (`.notConnectedToInternet` in airplane mode).
-    func waitUntilOpen(timeout: TimeInterval) async throws {
-        let timeoutTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
-            guard !Task.isCancelled else { return }
-            self?.settle(.failed(URLError(.timedOut)))
-        }
-        defer { timeoutTask.cancel() }
-
-        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
-            lock.lock()
-            if let outcome = handshake {
-                lock.unlock()
-                switch outcome {
-                case .open: cont.resume()
-                case .failed(let error): cont.resume(throwing: error)
-                }
-                return
-            }
-            waiter = cont
-            lock.unlock()
-        }
-    }
-
-    /// Register a one-shot callback for a transport failure/close.
-    func setOnClose(_ handler: @escaping (Error) -> Void) {
-        lock.lock()
-        let alreadyFailed: Error?
-        if case .failed(let e) = handshake { alreadyFailed = e } else { alreadyFailed = nil }
-        onClose = handler
-        lock.unlock()
-        if let alreadyFailed { handler(alreadyFailed) }
-    }
-
-    /// Records the first terminal handshake outcome and wakes any waiter.
-    /// Subsequent calls are ignored, so a close following an open is harmless.
-    private func settle(_ outcome: Handshake) {
-        lock.lock()
-        guard handshake == nil else { lock.unlock(); return }
-        handshake = outcome
-        let cont = waiter
-        waiter = nil
-        let close = onClose
-        lock.unlock()
-
-        switch outcome {
-        case .open: cont?.resume()
-        case .failed(let error):
-            cont?.resume(throwing: error)
-            close?(error)
-        }
-    }
-
-    /// A transport that opened successfully and later dropped: the handshake is
-    /// already settled `.open`, so route the close to the callback directly.
-    private func reportClose(_ error: Error) {
-        lock.lock()
-        let opened: Bool
-        if case .open = handshake { opened = true } else { opened = false }
-        let close = onClose
-        lock.unlock()
-        if opened { close?(error) } else { settle(.failed(error)) }
-    }
-
-    func urlSession(
-        _ session: URLSession,
-        webSocketTask: URLSessionWebSocketTask,
-        didOpenWithProtocol protocol: String?
-    ) {
-        settle(.open)
-    }
-
-    func urlSession(
-        _ session: URLSession,
-        webSocketTask: URLSessionWebSocketTask,
-        didCloseWith closeCode: URLSessionWebSocketTask.CloseCode,
-        reason: Data?
-    ) {
-        reportClose(URLError(.networkConnectionLost))
-    }
-
-    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-        reportClose(error ?? URLError(.networkConnectionLost))
     }
 
     func urlSession(
