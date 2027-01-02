@@ -143,6 +143,34 @@ pub const PEER_ID_LENGTH: u32 = u32_of(hqchat_protocol::identity::PEER_ID_LENGTH
 #[napi]
 pub const HQC_PUBLIC_KEY_BYTES: u32 = u32_of(hqc::PUBLIC_KEY_BYTES);
 
+/// Periods in a prekey schedule.
+#[napi]
+pub const PREKEY_COUNT: u32 = prekey_schedule::PREKEY_COUNT;
+
+/// Hashes in the path from a prekey to its schedule's root.
+#[napi]
+pub const PREKEY_PATH_LENGTH: u32 = u32_of(prekey_schedule::PREKEY_TREE_DEPTH);
+
+/// Medium-term prekeys a client keeps published.
+#[napi]
+pub const PREKEY_PUBLISH_AHEAD: u32 = prekey_schedule::PREKEY_PUBLISH_AHEAD;
+
+/// Members of a group, pending invitations included.
+#[napi]
+pub const GROUP_MAX_MEMBERS: u32 = u32_of(hqchat_protocol::group::MAX_MEMBERS);
+
+/// Whether `name`, exactly as written, has the form of a username.
+#[napi(catch_unwind)]
+pub fn is_username(name: String) -> bool {
+    hqchat_engine::username::is_well_formed(&name)
+}
+
+/// Whether a username is reserved for the deployment's own accounts.
+#[napi(catch_unwind)]
+pub fn is_reserved_username(name: String) -> bool {
+    hqchat_engine::username::is_reserved(&name)
+}
+
 /// The HQC revision clients must declare at `/auth/init`.
 #[napi]
 pub const HQC_REVISION: &str = hqc::REVISION;

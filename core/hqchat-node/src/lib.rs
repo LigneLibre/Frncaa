@@ -13,7 +13,6 @@
 pub mod engine;
 pub mod gateway;
 pub mod hide;
-mod legacy;
 pub mod server;
 mod store;
 

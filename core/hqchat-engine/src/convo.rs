@@ -1093,7 +1093,7 @@ impl Core {
     }
 
     /// Writes a frame, sealed to the device key, for `drain_pending` to open:
-    /// what arrived while locked, or what an import brought.
+    /// what arrived while locked.
     pub(crate) fn store_pending(
         &mut self,
         topic: &str,

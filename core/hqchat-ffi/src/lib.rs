@@ -5,25 +5,17 @@
 //!
 //! The types mirror `hqchat-engine`'s one for one, so this crate is the only
 //! one that knows about bindings. In normal use no secret key, ratchet state
-//! or root key crosses this API; the exceptions are an import (the old app's
-//! secrets come in, once) and the vault's ECDH result, which the shell
-//! computes for the engine.
+//! or root key crosses this API; the exception is the vault's ECDH result,
+//! which the shell computes for the engine.
 
 use std::sync::Arc;
 
 use hqchat_engine as core;
 
-mod import;
 mod media;
 mod safety;
 mod types;
 mod video;
-
-pub use import::{
-    ImportChain, ImportData, ImportInit, ImportMessageData, ImportOneTimeKey, ImportPeerData,
-    ImportPendingData, ImportPrekeysData, ImportScheduleData, ImportSentData, ImportSessionData,
-    ImportSkippedKey,
-};
 
 pub use media::*;
 pub use safety::*;
@@ -49,6 +41,25 @@ pub fn failure_words(action: Action, status: u16, code: String) -> String {
 #[uniffi::export]
 pub fn no_answer_words() -> String {
     core::words::NO_ANSWER.to_owned()
+}
+
+/// The rule for usernames in a few words, for the line under a field.
+#[uniffi::export]
+pub fn username_hint() -> String {
+    core::username::HINT.to_owned()
+}
+
+/// What a username field keeps of `raw` as the user types.
+#[uniffi::export]
+pub fn username_sanitized(raw: String) -> String {
+    core::username::sanitized(&raw)
+}
+
+/// Why `raw`, trimmed, cannot be claimed as a username, in words for the
+/// person choosing it; nothing when it can.
+#[uniffi::export]
+pub fn username_rejection(raw: String) -> Option<String> {
+    core::username::rejection(&raw).map(str::to_owned)
 }
 
 /// One thing a report can be about.
@@ -209,12 +220,6 @@ impl Engine {
     /// starts in the week of `now` (milliseconds).
     pub fn create_identity(&self, now: i64) -> Result<Vec<Effect>, CoreError> {
         Ok(effects(self.inner.create_identity(now)?))
-    }
-    /// Brings another implementation's identity, prekeys, friends, sessions,
-    /// history and unopened frames into this profile, which must have no
-    /// identity yet; then opens those frames. All or nothing.
-    pub fn import_state(&self, data: ImportData, now: i64) -> Result<Vec<Effect>, CoreError> {
-        Ok(effects(self.inner.import(data.into_import(now)?, now)?))
     }
     /// Starts (and resumes): signs in, connects, re-reads what changed.
     pub fn start(&self, now: i64, network: NetworkInfo) -> Vec<Effect> {

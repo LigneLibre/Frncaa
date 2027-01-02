@@ -93,7 +93,7 @@ export function openBot(
   fs.mkdirSync(dir, { recursive: true });
   fs.rmSync(coreDir, { recursive: true, force: true });
   const client = new CoreClient({ ...rest, profileId, dir: coreDir, deviceKey });
-  client.engine.importLegacy(seed, SEEDED_EPOCH, null, Date.now());
+  client.engine.createSeededIdentity(seed, SEEDED_EPOCH);
   fs.writeFileSync(revision, `${profileRevision()}\n`);
   logger.startup(`[${profileId}] built from its seed on ${profileRevision()}`);
   return client;

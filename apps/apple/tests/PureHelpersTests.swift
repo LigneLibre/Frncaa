@@ -2,8 +2,8 @@
 //
 // UsernameRule is the only input filter on this client. `sanitized` is what runs
 // as the user types, so it is the thing that decides whether `alice; DROP` or
-// `../../admin` can ever reach the field, let alone the wire. Its bounds are
-// declared to be "the same the server enforces", and nothing held them to that.
+// `../../admin` can ever reach the field, let alone the wire. The rule itself is
+// the core's, which the server runs too.
 //
 // AppError is what the user actually READS when something fails. It is not
 // decoration: an error that says nothing actionable sends a person to support,
@@ -52,12 +52,10 @@ check(!UsernameRule.isValid("admin") && !UsernameRule.isValid("ADMIN")
 check(UsernameRule.normalized("AlIcE") == "AlIcE", "case is preserved in what is sent")
 check(UsernameRule.normalized("  alice  ") == "alice", "surrounding whitespace is trimmed")
 
-check(UsernameRule.reserved.contains("helper"),
+check(!UsernameRule.isValid("helper"),
       "the helper bot's own handle is reserved, or a user could take it")
 check(!UsernameRule.isValid("frncaa") && !UsernameRule.isValid("Frncaa") && !UsernameRule.isValid("frnca") && !UsernameRule.isValid("hqchat"),
       "the product's name, and its former one, are reserved")
-check(UsernameRule.reserved.allSatisfy { $0 == $0.lowercased() },
-      "the reserved set is lowercase, or the case-folded lookup misses entries")
 
 // Every rejection has to be readable by the person who typed it.
 for bad in ["", "ab", String(repeating: "a", count: 33), "alice!", "admin"] {
@@ -67,9 +65,8 @@ for bad in ["", "ab", String(repeating: "a", count: 33), "alice!", "admin"] {
           "the reason reads as a hint, not a sentence fragment shouted at the user")
 }
 check(UsernameRule.rejectionReason("alice") == nil, "a good handle has no complaint")
-check(UsernameRule.hint.contains("\(UsernameRule.minLength)")
-      && UsernameRule.hint.contains("\(UsernameRule.maxLength)"),
-      "the hint names the real bounds rather than repeating them by hand")
+check(UsernameRule.hint.contains("3") && UsernameRule.hint.contains("32"),
+      "the hint names the bounds")
 
 // ── A username is required ───────────────────────────────────────────────────
 //

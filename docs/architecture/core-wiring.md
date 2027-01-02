@@ -177,8 +177,8 @@ from the data key, so a copy of the store lists neither who the user talks to
 nor the message ids the server saw. On Apple the store is `FileStore`, one
 file per slot under Application Support, protected until the first unlock
 after boot (so frames that arrive in the background can still be written)
-and kept out of backups. Opening rows the Swift app sealed is the importer's job
-(phase 3).
+and kept out of backups. Rows the Swift app sealed
+are not opened: HQC v5.1 made their keys unusable.
 
 ## The switch (phase 3)
 
@@ -197,8 +197,8 @@ refuses the Swift builds' sign-in; so 3.1.1 and that server go live together
 |---|---|
 | A session per profile | `CoreSession`: the `Engine` (with `SecureEnclaveVault` and a `FileStore` in the profile's directory) and its `CoreShell`, created after the normal unlock. It turns effects into an observable model the views read: friends, invites, the open conversation, connection, tier |
 | The views on the model | Chat (`history`, `send_text`, `retry`, statuses, `mark_read` when shown), contacts (`invite`, `accept`, `remove`, `block`, `unblock`, `forget`; blocked and vanished banners), key verification (`fingerprint`), report, username, account deletion. `Notify` posts the content-free notification; the badge is unread plus invites |
-| The move | On the first unlock after the update, when the profile has no core state but has data from a Swift build: `LegacySnapshot.read` → `CoreImport.importData` → `Engine.importState`, under a short "updating your data" screen. Only once the core has opened the profile are the old Keychain items, SwiftData rows and pending frames deleted. If it fails, nothing is deleted: the screen says so and the next launch tries again |
-| What `Migration/` holds | the importer, plus what reading the Swift builds' data needs and nothing else uses: the old SwiftData models (`Message`, `Friend`, `PendingFrame`), `RatchetSessionState`, `PrekeyStore`, and the read paths of `AESKeyStore` and `MessageKeyStore` |
+| The move | none: HQC v5.1 made every key from a Swift build unusable, so such a profile gets a new identity (`AppState.renewIdentity`) and its old items are deleted |
+| What `Migration/` holds | what finding and deleting the Swift builds' data needs and nothing else uses: the old SwiftData models (`Message`, `Friend`, `PendingFrame`) and their Keychain items |
 | Deleted | everything listed under "What goes" below |
 | Gate | `verify.sh` with the UI tests on the core; the Swift app live over hqn/1 in the scenarios; the importer run on a store captured from a Swift build; then the device checks (Secure Enclave, the move on a real install of a Swift build), which come after the code |
 
@@ -252,13 +252,13 @@ active users to open the app once.
 | `parseConnectProof`, `isFreshTimestamp`, `verifyConnectProof`, `isSigningKey`, `MQTT_PROOF_NONCE_TTL_SECONDS` | `protocol/mqtt-proof.ts` in `auth.ts` (`verifyConnect`, `readSigningKey`) |
 | `peerId`, `isPeerId`, `keyMatchesId`, `conversationTopic`, `handshakeTopic`, `PEER_ID_LENGTH` | `protocol/identity.ts`, `topics.ts` in `api.ts`, `emqx.ts`, `db/users.ts`, `scripts/check-push.ts` |
 | `GatewayKeyPair` (its `decapsulate` replaces `gateway/decap-worker.ts`), `HqnSecret`, `HqnGatewayHandshake`, `HqnTransport`, `hqnMsg1Length`, `hqnFrame`, `HQN_VERSION` | `protocol/noise.ts` in `gateway/gateway.ts`, `gateway/keys.ts`; the secret key and shared secrets no longer enter JavaScript |
-| `Engine` (software vault, directory store), with `importLegacy` | `src/client/*` for `hqcat-bot`, through `services/common/src/core-client.ts` |
+| `Engine` (software vault, directory store), with `createSeededIdentity` | `src/client/*` for `hqcat-bot`, through `services/common/src/core-client.ts` |
 
 ## What goes and what stays
 
 | Where | Deleted once the core is wired in | Kept |
 |---|---|---|
-| `apps/apple/HQChat/Services/` | done: `ChatSession`, `ConversationRouter`, `RatchetSession`, `DoubleRatchet`, `Handshake`, `ConversationEnvelopeV3`, `ConversationFrame`, `NoiseHQN`, `MQTTWireClient`, `MQTTService`, `MQTTConnectProof`, `MQTTTopics`, `PrekeyService`, `InboundQueue`, `AESService`, `HQCKem`, `HQCService`, `AuthService`, `DirectorySync`, `FriendService` logic, `KeyFingerprint` | `ChatStore` (the engine and its `CoreShell`, as the screens read them), `TLSPinning`, `PushManager`, `NotificationService`, `Reachability`, `SecureEnclaveVault` (from `MessageKeyStore`), `FileStore`, the views; the importer under `Migration/` until it is removed |
+| `apps/apple/HQChat/Services/` | done: `ChatSession`, `ConversationRouter`, `RatchetSession`, `DoubleRatchet`, `Handshake`, `ConversationEnvelopeV3`, `ConversationFrame`, `NoiseHQN`, `MQTTWireClient`, `MQTTService`, `MQTTConnectProof`, `MQTTTopics`, `PrekeyService`, `InboundQueue`, `AESService`, `HQCKem`, `HQCService`, `AuthService`, `DirectorySync`, `FriendService` logic, `KeyFingerprint` | `ChatStore` (the engine and its `CoreShell`, as the screens read them), `TLSPinning`, `PushManager`, `NotificationService`, `Reachability`, `SecureEnclaveVault` (from `MessageKeyStore`), `FileStore`, the views; `Migration/` until it is removed |
 | `services/server/src/protocol/`, `src/client/` | done: no production code uses them; they moved to `test/reference/` as the independent implementation the fuzzers and scenarios drive | `services/common/src/core-client.ts`, the effect loop over the napi `Engine` (fetch, `net`, WebSocket) for the bot |
 | `services/server/src/server/`, `gateway/` | done: the koffi loader and `HQC_LIB` | everything else, calling napi |
 | `native/hqc/` | done: the Apple build (`build-apple.sh`, `dist/apple`, `apps/apple/libhqc_wrap.dylib`) | the C wrapper and `prepare-source.sh`, which the Rust build and the Nix package compile |
@@ -270,7 +270,7 @@ active users to open the app once.
 | HQC | the shipped known answers (`core/hqc/tests/kem.rs`), and again through Node |
 | Protocol | the shared vector files, read in place from `services/server/test/helpers/` (identity, envelope, handshake, ratchet, CONNECT proof, hqn/1), the published Noise NK vector, RFC 7748, Node's crypto, mqtt.js's encoder; hostile input to every decoder |
 | Engine | two engines through a fake server and broker in Rust: the scenarios of `messaging.test.ts`, the locked queue, crossing inits, hqn/1 blocked, reconnects, history at rest |
-| Bindings | Node: the vectors through the addon and the TS hqn/1 initiator against the Rust gateway; a TS state file imported into the engine; Swift: generated bindings with a CryptoKit `KeyVault` |
+| Bindings | Node: the vectors through the addon and the TS hqn/1 initiator against the Rust gateway; a seed's identity under the id it names; Swift: generated bindings with a CryptoKit `KeyVault` |
 | Differential | `hqchat-verdict` answers the fuzzers in `services/server/test/fuzz` (envelope decode and encode, handshake, hqn/1): Rust and the TS reference agree on every verdict, AAD and field |
 | Server | the unit and integration layers on the addon; the gateway driven by the TS initiator over real sockets |
 | Scenarios | the local stack (`run-local.sh`): the reference client against the server, the bot on the core, an engine user talking to a reference user, and the Apple app's `ChatStore` live (`apps/apple/e2e/hqn-live`: two users over hqn/1, a third falling back to WSS) |

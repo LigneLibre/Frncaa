@@ -5,7 +5,6 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use crate::core::Core;
 use crate::effect::{Action, CloseReason, Effect};
-use crate::import::Import;
 use crate::ports::{FileSource, KeyVault, Store, VaultError};
 use crate::types::{
     Config, CoreError, FriendView, Message, NetworkInfo, OutgoingFile, PushToken, ReportInput,
@@ -92,10 +91,15 @@ impl Engine {
         self.run(|c| c.create_identity(now))
     }
 
-    /// Brings another implementation's identity, prekeys and sessions into
-    /// this profile, which must have none yet (see [`Import`]).
-    pub fn import(&self, import: Import, now: i64) -> Result<Vec<Effect>, CoreError> {
-        self.run(|c| c.import(import, now))
+    /// The identity a 32-byte seed derives, for a headless client whose id is
+    /// named in a configuration (the bot, the sims). Its prekey schedule starts
+    /// at `epoch`, in Unix seconds on a period boundary: the id commits to it.
+    pub fn create_seeded_identity(
+        &self,
+        seed: [u8; 32],
+        epoch: u64,
+    ) -> Result<Vec<Effect>, CoreError> {
+        self.run(|c| c.create_seeded_identity(seed, epoch))
     }
 
     /// Starts working: signs in when unlocked, otherwise asks for an unlock.

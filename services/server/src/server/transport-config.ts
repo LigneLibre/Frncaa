@@ -1,6 +1,7 @@
 import * as dns from "node:dns";
 import * as fs from "node:fs";
 import * as net from "node:net";
+import { core } from "@hqchat/common/core";
 import { isPlainPath } from "../common/plain-path";
 
 /**
@@ -162,7 +163,7 @@ export function validKeys(parsed: unknown): HqnPublicKey[] {
         k.keyId >= 0 &&
         k.keyId <= 255 &&
         Buffer.from(k.x25519, "base64").length === 32 &&
-        Buffer.from(k.hqc, "base64").length === 7237,
+        Buffer.from(k.hqc, "base64").length === core.HQC_PUBLIC_KEY_BYTES,
     );
 }
 

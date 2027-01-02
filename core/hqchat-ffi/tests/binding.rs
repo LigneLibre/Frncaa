@@ -9,7 +9,6 @@ use hqchat_engine::software::{MemoryStore, SoftwareVault};
 use hqchat_ffi::*;
 
 /// A week boundary, where the seeded schedules here start.
-const EPOCH: u64 = 1_789_603_200;
 /// A day into that schedule's first period, in milliseconds.
 const NOW: i64 = 1_789_689_600_000;
 
@@ -167,139 +166,40 @@ fn an_engine_runs_on_foreign_vault_and_store() {
     assert_eq!(core_api_version(), hqchat_engine::CORE_API_VERSION);
 }
 
-/// What the Apple importer hands over, built here from a real session.
-fn import_data() -> (ImportData, String) {
-    use hqchat_protocol::HqcKem;
-    use hqchat_protocol::ratchet::{self, PrekeyBundle};
-    let me = hqc::keypair_from_seed(&hqc::Seed::from_bytes([1; 32])).unwrap();
-    let friend = hqc::keypair_from_seed(&hqc::Seed::from_bytes([2; 32])).unwrap();
-    let medium = hqc::generate_keypair().unwrap();
-    let (s, _) = ratchet::start_as_initiator(
-        &HqcKem,
-        &PrekeyBundle {
-            identity_pk: friend.public.clone(),
-            medium_pk: medium.public.clone(),
-            medium_index: 0,
-            one_time: None,
-        },
-    )
-    .unwrap();
-    let init = s.pending_init.as_ref().unwrap();
-    let friend_record = hqchat_engine::seeded_record(&[2; 32], EPOCH).unwrap();
-    assert_eq!(friend_record.public_key(), &friend.public);
-    let friend_id = hqchat_protocol::PeerId::of_record(&friend_record).to_string();
-    let session = ImportSessionData {
-        root: s.root.0.to_vec(),
-        ratchet_public_key: s.rk.public.as_bytes().to_vec(),
-        ratchet_secret_key: s.rk.secret.as_bytes().to_vec(),
-        peer_ratchet_public_key: None,
-        send: s.send.as_ref().map(|c| ImportChain {
-            key: c.ck.0.to_vec(),
-            n: c.n,
-        }),
-        recv: None,
-        previous_send_count: s.prev_send_n,
-        skipped: vec![],
-        pending_init: Some(ImportInit {
-            ct_id: init.ct_id.as_bytes().to_vec(),
-            ct_mt: init.ct_mt.as_bytes().to_vec(),
-            medium_index: init.mt_index,
-            ct_ot: None,
-            one_time_id: None,
-            ratchet_public_key: init.rk.as_bytes().to_vec(),
-            chain: init.cid.to_vec(),
-        }),
-        seen_chains: s.seen_chains.iter().map(|c| c.to_vec()).collect(),
-        sent_on_chain: s.sent_on_chain,
-        chain_started_at: s.chain_started_at,
-    };
-    let data = ImportData {
-        identity_public_key: me.public.as_bytes().to_vec(),
-        identity_secret_key: me.secret.as_bytes().to_vec(),
-        schedule: Some(ImportScheduleData {
-            chain: vec![7; 32],
-            epoch: EPOCH,
-        }),
-        prekeys: None,
-        peers: vec![ImportPeerData {
-            id: friend_id.clone(),
-            username: Some("friend".into()),
-            convo_id: Some("c".repeat(64)),
-            handshake_id: Some("d".repeat(64)),
-            pinned_record: Some(friend_record.encode()),
-            session: Some(session),
-            blocked_at: None,
-            vanished_at: None,
-            verified: true,
-        }],
-        messages: vec![ImportMessageData {
-            peer: friend_id.clone(),
-            msg_id: "m1".into(),
-            outgoing: true,
-            text: "before the move".into(),
-            at: 1_000,
-            delivery: Some(Delivery::Delivered),
-            read: true,
-        }],
-        pending: vec![],
-        sent: vec![ImportSentData {
-            to: "carol".into(),
-            at: 1_000,
-        }],
-    };
-    (data, friend_id)
+/// The request to `path` among these effects.
+fn asked(effects: &[Effect], to: &str) -> u64 {
+    effects
+        .iter()
+        .find_map(|e| match e {
+            Effect::Http { req, path, .. } if path == to => Some(*req),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("no request to {to}"))
 }
 
-#[test]
-fn an_import_through_the_binding_brings_friends_sessions_and_history() {
-    let engine = Engine::new(
-        config(),
-        Arc::new(Vault(SoftwareVault::default())),
-        Arc::new(Blobs(MemoryStore::default())),
-    )
-    .unwrap();
-    let (data, friend) = import_data();
-    assert_eq!(
-        engine.import_state(data, NOW).unwrap(),
-        vec![Effect::TierChanged {
-            tier: Tier::Software
-        }]
+/// Accepts a request from someone the server then lists as a friend.
+fn befriend(engine: &Engine) -> String {
+    let friend = "a".repeat(64);
+    let accept = asked(&engine.accept(friend.clone()), "/friends/accept");
+    let after = engine.on_http(accept, 200, br#"{"ok":true}"#.to_vec(), NOW);
+    // The directory is read again: blocks, then invites, then friends.
+    let blocked = asked(&after, "/friends/blocked");
+    let after = engine.on_http(blocked, 200, br#"{"blocked":[]}"#.to_vec(), NOW);
+    let invites = asked(&after, "/friends/invites");
+    let after = engine.on_http(
+        invites,
+        200,
+        br#"{"incoming":[],"outgoing":[]}"#.to_vec(),
+        NOW,
     );
-    let friends = engine.friends();
-    assert_eq!(friends.len(), 1);
-    assert!(friends[0].has_session, "the session came across");
-    assert!(
-        friends[0].has_key && friends[0].verified,
-        "the verification came across"
+    let list = format!(
+        r#"{{"friends":[{{"id":"{friend}","username":"friend","convo_id":"{}","handshake_id":"{}"}}]}}"#,
+        "c".repeat(64),
+        "d".repeat(64)
     );
-    assert_eq!(engine.sent_invites()[0].to, "carol");
-    let history = engine.history(friend, None, 10).unwrap();
-    assert_eq!(history.len(), 1);
-    assert_eq!(history[0].text, "before the move");
-    assert_eq!(history[0].delivery, Some(Delivery::Delivered));
-}
-
-#[test]
-fn a_wrong_size_refuses_the_import_and_leaves_the_profile_empty() {
-    let engine = Engine::new(
-        config(),
-        Arc::new(Vault(SoftwareVault::default())),
-        Arc::new(Blobs(MemoryStore::default())),
-    )
-    .unwrap();
-    let (mut data, _) = import_data();
-    if let Some(s) = data.peers[0].session.as_mut() {
-        s.root.truncate(31);
-    }
-    assert!(matches!(
-        engine.import_state(data, NOW),
-        Err(CoreError::State { .. })
-    ));
-    let (good, _) = import_data();
-    assert!(
-        engine.import_state(good, NOW).is_ok(),
-        "nothing was kept; the import can be redone"
-    );
+    engine.on_http(asked(&after, "/friends"), 200, list.into_bytes(), NOW);
+    assert_eq!(engine.friends().len(), 1);
+    friend
 }
 
 #[test]
@@ -509,8 +409,8 @@ fn a_file_that_names_its_place_on_the_disk_is_read_from_there() {
         blobs.clone(),
     )
     .unwrap();
-    let (data, friend) = import_data();
-    engine.import_state(data, NOW).unwrap();
+    engine.create_identity(NOW).unwrap();
+    let friend = befriend(&engine);
 
     // The same video, handed over whole and left on the disk: two messages
     // whose sealed files are as long as each other, both kept.
@@ -538,7 +438,7 @@ fn a_file_that_names_its_place_on_the_disk_is_read_from_there() {
             .send_file(friend.clone(), clip.gone().file(Vec::new()), NOW)
             .is_err()
     );
-    assert_eq!(engine.history(friend, None, 10).unwrap().len(), 3);
+    assert_eq!(engine.history(friend, None, 10).unwrap().len(), 2);
 }
 
 #[test]
@@ -565,4 +465,12 @@ fn a_failure_is_worded_and_a_report_is_sorted_by_the_core() {
         ["harassment", "spam", "sexual", "violence", "csae", "other"]
     );
     assert_eq!(categories[4].label, "child sexual abuse or exploitation");
+}
+
+#[test]
+fn a_username_is_judged_by_the_cores_rule() {
+    assert_eq!(hqchat_ffi::username_sanitized(" a-l_1 ".into()), "al_1");
+    assert_eq!(hqchat_ffi::username_rejection("alice".into()), None);
+    assert!(hqchat_ffi::username_rejection("Admin".into()).is_some());
+    assert!(hqchat_ffi::username_hint().contains("letters"));
 }

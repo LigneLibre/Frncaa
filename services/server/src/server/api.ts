@@ -2,6 +2,7 @@ import * as crypto from "node:crypto";
 import type * as http from "node:http";
 import { core, isPeerId } from "@hqchat/common/core";
 import { logger } from "@hqchat/common/logger";
+import { setting } from "./limits";
 import { DONATIONS_ENABLED } from "../common/config";
 import {
   type AdminRefusal,
@@ -28,18 +29,14 @@ import {
   send,
 } from "./http";
 import { setLanes } from "./lanes";
-import { setting } from "./limits";
 import { MEDIA, mediaDelete, mediaUpload } from "./media";
 import { StripeService, type SupporterEvent, supporterFromEvent } from "./stripe";
 import { Turns } from "./turns";
 
-const HQC_PUBLIC_KEY_BYTES = 7237;
+const { HQC_PUBLIC_KEY_BYTES, PREKEY_COUNT, PREKEY_PATH_LENGTH } = core;
 const MAX_ONETIME_PER_UPLOAD = 8;
-/** Medium-term prekeys per upload: a client keeps four periods published. */
-const MAX_MEDIUM_PER_UPLOAD = 4;
-/** Periods in a schedule, and the siblings in a path to its root. */
-const PREKEY_COUNT = 512;
-const PREKEY_PATH_LENGTH = 9;
+/** Medium-term prekeys per upload: as many as a client keeps published. */
+const MAX_MEDIUM_PER_UPLOAD = core.PREKEY_PUBLISH_AHEAD;
 /** Largest one-time prekey id: the column is a Postgres integer. */
 const MAX_PREKEY_ID = 2 ** 31 - 1;
 const PREKEY_UPLOADS_PER_DAY = setting("PREKEY_UPLOADS_PER_DAY", 30);
@@ -53,7 +50,7 @@ const INVITES_PER_DAY = setting("INVITES_PER_DAY", 20);
 /** A new name is told to everyone the account is shown to, so names are not changed by the minute. */
 const USERNAME_CHANGES_PER_DAY = setting("USERNAME_CHANGES_PER_DAY", 20);
 /** Members of a group, pending invitations included. */
-const GROUP_MEMBER_CAP = 32;
+const GROUP_MEMBER_CAP = core.GROUP_MAX_MEMBERS;
 /**
  * Groups per user. A client holds one subscription per group beside about
  * three per friend, and the broker allows 512: 150 friends leave room for 50.

@@ -775,6 +775,12 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_hqchat_ffi_checksum_func_report_categories(
     ): Int
+    external fun uniffi_hqchat_ffi_checksum_func_username_hint(
+    ): Int
+    external fun uniffi_hqchat_ffi_checksum_func_username_rejection(
+    ): Int
+    external fun uniffi_hqchat_ffi_checksum_func_username_sanitized(
+    ): Int
     external fun uniffi_hqchat_ffi_checksum_func_media_accept_isolated(
     ): Int
     external fun uniffi_hqchat_ffi_checksum_func_media_answer_cap(
@@ -854,8 +860,6 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_hqchat_ffi_checksum_method_engine_hand_over_group(
     ): Int
     external fun uniffi_hqchat_ffi_checksum_method_engine_history(
-    ): Int
-    external fun uniffi_hqchat_ffi_checksum_method_engine_import_state(
     ): Int
     external fun uniffi_hqchat_ffi_checksum_method_engine_invite(
     ): Int
@@ -1035,8 +1039,6 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_hqchat_ffi_fn_method_engine_history(`ptr`: Long,`peer`: RustBuffer.ByValue,`before`: RustBuffer.ByValue,`limit`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
-    external fun uniffi_hqchat_ffi_fn_method_engine_import_state(`ptr`: Long,`data`: RustBuffer.ByValue,`now`: Long,uniffi_out_err: UniffiRustCallStatus, 
-    ): RustBuffer.ByValue
     external fun uniffi_hqchat_ffi_fn_method_engine_invite(`ptr`: Long,`username`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_hqchat_ffi_fn_method_engine_invite_to_group(`ptr`: Long,`group`: RustBuffer.ByValue,`peer`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1162,6 +1164,12 @@ internal object UniffiLib {
     external fun uniffi_hqchat_ffi_fn_func_no_answer_words(uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_hqchat_ffi_fn_func_report_categories(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_hqchat_ffi_fn_func_username_hint(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_hqchat_ffi_fn_func_username_rejection(`raw`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_hqchat_ffi_fn_func_username_sanitized(`raw`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_hqchat_ffi_fn_func_media_accept_isolated(`job`: RustBuffer.ByValue,`input`: RustBuffer.ByValue,`answer`: RustBuffer.ByValue,`limits`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -1328,6 +1336,15 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_hqchat_ffi_checksum_func_report_categories() and 0xFFFF) != 22067) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_hqchat_ffi_checksum_func_username_hint() and 0xFFFF) != 59955) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_hqchat_ffi_checksum_func_username_rejection() and 0xFFFF) != 21406) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_hqchat_ffi_checksum_func_username_sanitized() and 0xFFFF) != 32919) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_hqchat_ffi_checksum_func_media_accept_isolated() and 0xFFFF) != 16294) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1446,9 +1463,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_hqchat_ffi_checksum_method_engine_history() and 0xFFFF) != 17660) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if ((lib.uniffi_hqchat_ffi_checksum_method_engine_import_state() and 0xFFFF) != 61852) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_hqchat_ffi_checksum_method_engine_invite() and 0xFFFF) != 21862) {
@@ -2263,13 +2277,6 @@ public interface EngineInterface {
     fun `history`(`peer`: kotlin.String, `before`: kotlin.Long?, `limit`: kotlin.UInt): List<Message>
     
     /**
-     * Brings another implementation's identity, prekeys, friends, sessions,
-     * history and unopened frames into this profile, which must have no
-     * identity yet; then opens those frames. All or nothing.
-     */
-    fun `importState`(`data`: ImportData, `now`: kotlin.Long): List<Effect>
-    
-    /**
      * Sends a friend request.
      */
     fun `invite`(`username`: kotlin.String): List<Effect>
@@ -3008,27 +3015,6 @@ open class Engine: Disposable, AutoCloseable, EngineInterface
         FfiConverterString.lower(`peer`),
         FfiConverterOptionalLong.lower(`before`),
         FfiConverterUInt.lower(`limit`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * Brings another implementation's identity, prekeys, friends, sessions,
-     * history and unopened frames into this profile, which must have no
-     * identity yet; then opens those frames. All or nothing.
-     */
-    @Throws(CoreException::class)override fun `importState`(`data`: ImportData, `now`: kotlin.Long): List<Effect> {
-            return FfiConverterSequenceTypeEffect.lift(
-    callWithHandle {
-    uniffiRustCallWithError(CoreException) { _status ->
-    UniffiLib.uniffi_hqchat_ffi_fn_method_engine_import_state(
-        it,
-        
-        FfiConverterTypeImportData.lower(`data`),
-        FfiConverterLong.lower(`now`),_status)
 }
     }
     )
@@ -5604,851 +5590,6 @@ public object FfiConverterTypeHeader: FfiConverterRustBuffer<Header> {
     override fun write(value: Header, buf: ByteBuffer) {
             FfiConverterString.write(value.`name`, buf)
             FfiConverterString.write(value.`value`, buf)
-    }
-}
-
-
-
-/**
- * A chain key and the index it is at.
- */
-data class ImportChain (
-    /**
-     * The chain key (32 bytes).
-     */
-    var `key`: kotlin.ByteArray
-    , 
-    /**
-     * The next index.
-     */
-    var `n`: kotlin.UInt
-    
-){
-    
-
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeImportChain: FfiConverterRustBuffer<ImportChain> {
-    override fun read(buf: ByteBuffer): ImportChain {
-        return ImportChain(
-            FfiConverterByteArray.read(buf),
-            FfiConverterUInt.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: ImportChain) = (
-            FfiConverterByteArray.allocationSize(value.`key`) +
-            FfiConverterUInt.allocationSize(value.`n`)
-    )
-
-    override fun write(value: ImportChain, buf: ByteBuffer) {
-            FfiConverterByteArray.write(value.`key`, buf)
-            FfiConverterUInt.write(value.`n`, buf)
-    }
-}
-
-
-
-/**
- * Everything an import brings.
- */
-data class ImportData (
-    /**
-     * The identity's HQC public key (7237 bytes).
-     */
-    var `identityPublicKey`: kotlin.ByteArray
-    , 
-    /**
-     * The identity's HQC secret key (7333 bytes).
-     */
-    var `identitySecretKey`: kotlin.ByteArray
-    , 
-    /**
-     * Its prekey schedule; `None` for an identity from before protocol v3,
-     * which gets a fresh schedule, starting this week, and with it a new id.
-     */
-    var `schedule`: ImportScheduleData?
-    , 
-    /**
-     * The one-time prekey secrets published bundles point at, if any.
-     */
-    var `prekeys`: ImportPrekeysData?
-    , 
-    /**
-     * The friends.
-     */
-    var `peers`: List<ImportPeerData>
-    , 
-    /**
-     * The message history.
-     */
-    var `messages`: List<ImportMessageData>
-    , 
-    /**
-     * Frames that arrived while locked and were never opened.
-     */
-    var `pending`: List<ImportPendingData>
-    , 
-    /**
-     * Friend requests sent and not answered.
-     */
-    var `sent`: List<ImportSentData>
-    
-){
-    
-
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeImportData: FfiConverterRustBuffer<ImportData> {
-    override fun read(buf: ByteBuffer): ImportData {
-        return ImportData(
-            FfiConverterByteArray.read(buf),
-            FfiConverterByteArray.read(buf),
-            FfiConverterOptionalTypeImportScheduleData.read(buf),
-            FfiConverterOptionalTypeImportPrekeysData.read(buf),
-            FfiConverterSequenceTypeImportPeerData.read(buf),
-            FfiConverterSequenceTypeImportMessageData.read(buf),
-            FfiConverterSequenceTypeImportPendingData.read(buf),
-            FfiConverterSequenceTypeImportSentData.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: ImportData) = (
-            FfiConverterByteArray.allocationSize(value.`identityPublicKey`) +
-            FfiConverterByteArray.allocationSize(value.`identitySecretKey`) +
-            FfiConverterOptionalTypeImportScheduleData.allocationSize(value.`schedule`) +
-            FfiConverterOptionalTypeImportPrekeysData.allocationSize(value.`prekeys`) +
-            FfiConverterSequenceTypeImportPeerData.allocationSize(value.`peers`) +
-            FfiConverterSequenceTypeImportMessageData.allocationSize(value.`messages`) +
-            FfiConverterSequenceTypeImportPendingData.allocationSize(value.`pending`) +
-            FfiConverterSequenceTypeImportSentData.allocationSize(value.`sent`)
-    )
-
-    override fun write(value: ImportData, buf: ByteBuffer) {
-            FfiConverterByteArray.write(value.`identityPublicKey`, buf)
-            FfiConverterByteArray.write(value.`identitySecretKey`, buf)
-            FfiConverterOptionalTypeImportScheduleData.write(value.`schedule`, buf)
-            FfiConverterOptionalTypeImportPrekeysData.write(value.`prekeys`, buf)
-            FfiConverterSequenceTypeImportPeerData.write(value.`peers`, buf)
-            FfiConverterSequenceTypeImportMessageData.write(value.`messages`, buf)
-            FfiConverterSequenceTypeImportPendingData.write(value.`pending`, buf)
-            FfiConverterSequenceTypeImportSentData.write(value.`sent`, buf)
-    }
-}
-
-
-
-/**
- * An init header.
- */
-data class ImportInit (
-    /**
-     * Encapsulated to the responder's identity key.
-     */
-    var `ctId`: kotlin.ByteArray
-    , 
-    /**
-     * Encapsulated to the responder's medium-term prekey.
-     */
-    var `ctMt`: kotlin.ByteArray
-    , 
-    /**
-     * The prekey period of that medium-term prekey.
-     */
-    var `mediumIndex`: kotlin.UInt
-    , 
-    /**
-     * Encapsulated to a one-time prekey, with `one_time_id`.
-     */
-    var `ctOt`: kotlin.ByteArray?
-    , 
-    /**
-     * Which one-time prekey.
-     */
-    var `oneTimeId`: kotlin.UInt?
-    , 
-    /**
-     * The initiator's first ratchet public key.
-     */
-    var `ratchetPublicKey`: kotlin.ByteArray
-    , 
-    /**
-     * Its chain id (16 bytes).
-     */
-    var `chain`: kotlin.ByteArray
-    
-){
-    
-
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeImportInit: FfiConverterRustBuffer<ImportInit> {
-    override fun read(buf: ByteBuffer): ImportInit {
-        return ImportInit(
-            FfiConverterByteArray.read(buf),
-            FfiConverterByteArray.read(buf),
-            FfiConverterUInt.read(buf),
-            FfiConverterOptionalByteArray.read(buf),
-            FfiConverterOptionalUInt.read(buf),
-            FfiConverterByteArray.read(buf),
-            FfiConverterByteArray.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: ImportInit) = (
-            FfiConverterByteArray.allocationSize(value.`ctId`) +
-            FfiConverterByteArray.allocationSize(value.`ctMt`) +
-            FfiConverterUInt.allocationSize(value.`mediumIndex`) +
-            FfiConverterOptionalByteArray.allocationSize(value.`ctOt`) +
-            FfiConverterOptionalUInt.allocationSize(value.`oneTimeId`) +
-            FfiConverterByteArray.allocationSize(value.`ratchetPublicKey`) +
-            FfiConverterByteArray.allocationSize(value.`chain`)
-    )
-
-    override fun write(value: ImportInit, buf: ByteBuffer) {
-            FfiConverterByteArray.write(value.`ctId`, buf)
-            FfiConverterByteArray.write(value.`ctMt`, buf)
-            FfiConverterUInt.write(value.`mediumIndex`, buf)
-            FfiConverterOptionalByteArray.write(value.`ctOt`, buf)
-            FfiConverterOptionalUInt.write(value.`oneTimeId`, buf)
-            FfiConverterByteArray.write(value.`ratchetPublicKey`, buf)
-            FfiConverterByteArray.write(value.`chain`, buf)
-    }
-}
-
-
-
-/**
- * One message of the history.
- */
-data class ImportMessageData (
-    /**
-     * The friend.
-     */
-    var `peer`: kotlin.String
-    , 
-    /**
-     * The message id.
-     */
-    var `msgId`: kotlin.String
-    , 
-    /**
-     * Sent by this profile.
-     */
-    var `outgoing`: kotlin.Boolean
-    , 
-    /**
-     * The text.
-     */
-    var `text`: kotlin.String
-    , 
-    /**
-     * When, in milliseconds.
-     */
-    var `at`: kotlin.Long
-    , 
-    /**
-     * Where an outgoing message had got to.
-     */
-    var `delivery`: Delivery?
-    , 
-    /**
-     * A received message the user has seen.
-     */
-    var `read`: kotlin.Boolean
-    
-){
-    
-
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeImportMessageData: FfiConverterRustBuffer<ImportMessageData> {
-    override fun read(buf: ByteBuffer): ImportMessageData {
-        return ImportMessageData(
-            FfiConverterString.read(buf),
-            FfiConverterString.read(buf),
-            FfiConverterBoolean.read(buf),
-            FfiConverterString.read(buf),
-            FfiConverterLong.read(buf),
-            FfiConverterOptionalTypeDelivery.read(buf),
-            FfiConverterBoolean.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: ImportMessageData) = (
-            FfiConverterString.allocationSize(value.`peer`) +
-            FfiConverterString.allocationSize(value.`msgId`) +
-            FfiConverterBoolean.allocationSize(value.`outgoing`) +
-            FfiConverterString.allocationSize(value.`text`) +
-            FfiConverterLong.allocationSize(value.`at`) +
-            FfiConverterOptionalTypeDelivery.allocationSize(value.`delivery`) +
-            FfiConverterBoolean.allocationSize(value.`read`)
-    )
-
-    override fun write(value: ImportMessageData, buf: ByteBuffer) {
-            FfiConverterString.write(value.`peer`, buf)
-            FfiConverterString.write(value.`msgId`, buf)
-            FfiConverterBoolean.write(value.`outgoing`, buf)
-            FfiConverterString.write(value.`text`, buf)
-            FfiConverterLong.write(value.`at`, buf)
-            FfiConverterOptionalTypeDelivery.write(value.`delivery`, buf)
-            FfiConverterBoolean.write(value.`read`, buf)
-    }
-}
-
-
-
-/**
- * One one-time prekey secret.
- */
-data class ImportOneTimeKey (
-    /**
-     * Its id.
-     */
-    var `id`: kotlin.UInt
-    , 
-    /**
-     * The HQC secret key.
-     */
-    var `secretKey`: kotlin.ByteArray
-    
-){
-    
-
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeImportOneTimeKey: FfiConverterRustBuffer<ImportOneTimeKey> {
-    override fun read(buf: ByteBuffer): ImportOneTimeKey {
-        return ImportOneTimeKey(
-            FfiConverterUInt.read(buf),
-            FfiConverterByteArray.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: ImportOneTimeKey) = (
-            FfiConverterUInt.allocationSize(value.`id`) +
-            FfiConverterByteArray.allocationSize(value.`secretKey`)
-    )
-
-    override fun write(value: ImportOneTimeKey, buf: ByteBuffer) {
-            FfiConverterUInt.write(value.`id`, buf)
-            FfiConverterByteArray.write(value.`secretKey`, buf)
-    }
-}
-
-
-
-/**
- * One friend.
- */
-data class ImportPeerData (
-    /**
-     * Their id (64 lowercase hex).
-     */
-    var `id`: kotlin.String
-    , 
-    /**
-     * Their handle.
-     */
-    var `username`: kotlin.String?
-    , 
-    /**
-     * The conversation topic id.
-     */
-    var `convoId`: kotlin.String?
-    , 
-    /**
-     * The handshake topic id.
-     */
-    var `handshakeId`: kotlin.String?
-    , 
-    /**
-     * Their identity record (7,277 bytes), when pinned; must hash to `id`.
-     */
-    var `pinnedRecord`: kotlin.ByteArray?
-    , 
-    /**
-     * The ratchet session with them.
-     */
-    var `session`: ImportSessionData?
-    , 
-    /**
-     * When this user blocked them, in milliseconds.
-     */
-    var `blockedAt`: kotlin.Long?
-    , 
-    /**
-     * When their identity was found replaced, in milliseconds.
-     */
-    var `vanishedAt`: kotlin.Long?
-    , 
-    /**
-     * The safety number was compared (kept only with a pinned key).
-     */
-    var `verified`: kotlin.Boolean
-    
-){
-    
-
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeImportPeerData: FfiConverterRustBuffer<ImportPeerData> {
-    override fun read(buf: ByteBuffer): ImportPeerData {
-        return ImportPeerData(
-            FfiConverterString.read(buf),
-            FfiConverterOptionalString.read(buf),
-            FfiConverterOptionalString.read(buf),
-            FfiConverterOptionalString.read(buf),
-            FfiConverterOptionalByteArray.read(buf),
-            FfiConverterOptionalTypeImportSessionData.read(buf),
-            FfiConverterOptionalLong.read(buf),
-            FfiConverterOptionalLong.read(buf),
-            FfiConverterBoolean.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: ImportPeerData) = (
-            FfiConverterString.allocationSize(value.`id`) +
-            FfiConverterOptionalString.allocationSize(value.`username`) +
-            FfiConverterOptionalString.allocationSize(value.`convoId`) +
-            FfiConverterOptionalString.allocationSize(value.`handshakeId`) +
-            FfiConverterOptionalByteArray.allocationSize(value.`pinnedRecord`) +
-            FfiConverterOptionalTypeImportSessionData.allocationSize(value.`session`) +
-            FfiConverterOptionalLong.allocationSize(value.`blockedAt`) +
-            FfiConverterOptionalLong.allocationSize(value.`vanishedAt`) +
-            FfiConverterBoolean.allocationSize(value.`verified`)
-    )
-
-    override fun write(value: ImportPeerData, buf: ByteBuffer) {
-            FfiConverterString.write(value.`id`, buf)
-            FfiConverterOptionalString.write(value.`username`, buf)
-            FfiConverterOptionalString.write(value.`convoId`, buf)
-            FfiConverterOptionalString.write(value.`handshakeId`, buf)
-            FfiConverterOptionalByteArray.write(value.`pinnedRecord`, buf)
-            FfiConverterOptionalTypeImportSessionData.write(value.`session`, buf)
-            FfiConverterOptionalLong.write(value.`blockedAt`, buf)
-            FfiConverterOptionalLong.write(value.`vanishedAt`, buf)
-            FfiConverterBoolean.write(value.`verified`, buf)
-    }
-}
-
-
-
-/**
- * A frame still waiting for an unlock.
- */
-data class ImportPendingData (
-    /**
-     * The topic it arrived on.
-     */
-    var `topic`: kotlin.String
-    , 
-    /**
-     * The frame as it arrived.
-     */
-    var `payload`: kotlin.ByteArray
-    , 
-    /**
-     * When it arrived, in milliseconds.
-     */
-    var `at`: kotlin.Long
-    
-){
-    
-
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeImportPendingData: FfiConverterRustBuffer<ImportPendingData> {
-    override fun read(buf: ByteBuffer): ImportPendingData {
-        return ImportPendingData(
-            FfiConverterString.read(buf),
-            FfiConverterByteArray.read(buf),
-            FfiConverterLong.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: ImportPendingData) = (
-            FfiConverterString.allocationSize(value.`topic`) +
-            FfiConverterByteArray.allocationSize(value.`payload`) +
-            FfiConverterLong.allocationSize(value.`at`)
-    )
-
-    override fun write(value: ImportPendingData, buf: ByteBuffer) {
-            FfiConverterString.write(value.`topic`, buf)
-            FfiConverterByteArray.write(value.`payload`, buf)
-            FfiConverterLong.write(value.`at`, buf)
-    }
-}
-
-
-
-/**
- * The prekey secrets.
- */
-data class ImportPrekeysData (
-    /**
-     * One-time secrets not yet consumed.
-     */
-    var `oneTime`: List<ImportOneTimeKey>
-    , 
-    /**
-     * The id the next one-time key gets.
-     */
-    var `nextId`: kotlin.UInt
-    
-){
-    
-
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeImportPrekeysData: FfiConverterRustBuffer<ImportPrekeysData> {
-    override fun read(buf: ByteBuffer): ImportPrekeysData {
-        return ImportPrekeysData(
-            FfiConverterSequenceTypeImportOneTimeKey.read(buf),
-            FfiConverterUInt.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: ImportPrekeysData) = (
-            FfiConverterSequenceTypeImportOneTimeKey.allocationSize(value.`oneTime`) +
-            FfiConverterUInt.allocationSize(value.`nextId`)
-    )
-
-    override fun write(value: ImportPrekeysData, buf: ByteBuffer) {
-            FfiConverterSequenceTypeImportOneTimeKey.write(value.`oneTime`, buf)
-            FfiConverterUInt.write(value.`nextId`, buf)
-    }
-}
-
-
-
-/**
- * An identity's prekey schedule: the id commits to both.
- */
-data class ImportScheduleData (
-    /**
-     * `c_0`, the chain's first state (32 bytes).
-     */
-    var `chain`: kotlin.ByteArray
-    , 
-    /**
-     * When period 0 starts, in Unix seconds, on a week boundary.
-     */
-    var `epoch`: kotlin.ULong
-    
-){
-    
-
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeImportScheduleData: FfiConverterRustBuffer<ImportScheduleData> {
-    override fun read(buf: ByteBuffer): ImportScheduleData {
-        return ImportScheduleData(
-            FfiConverterByteArray.read(buf),
-            FfiConverterULong.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: ImportScheduleData) = (
-            FfiConverterByteArray.allocationSize(value.`chain`) +
-            FfiConverterULong.allocationSize(value.`epoch`)
-    )
-
-    override fun write(value: ImportScheduleData, buf: ByteBuffer) {
-            FfiConverterByteArray.write(value.`chain`, buf)
-            FfiConverterULong.write(value.`epoch`, buf)
-    }
-}
-
-
-
-/**
- * A friend request sent and not answered.
- */
-data class ImportSentData (
-    /**
-     * The username or id it went to.
-     */
-    var `to`: kotlin.String
-    , 
-    /**
-     * When, in milliseconds.
-     */
-    var `at`: kotlin.Long
-    
-){
-    
-
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeImportSentData: FfiConverterRustBuffer<ImportSentData> {
-    override fun read(buf: ByteBuffer): ImportSentData {
-        return ImportSentData(
-            FfiConverterString.read(buf),
-            FfiConverterLong.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: ImportSentData) = (
-            FfiConverterString.allocationSize(value.`to`) +
-            FfiConverterLong.allocationSize(value.`at`)
-    )
-
-    override fun write(value: ImportSentData, buf: ByteBuffer) {
-            FfiConverterString.write(value.`to`, buf)
-            FfiConverterLong.write(value.`at`, buf)
-    }
-}
-
-
-
-/**
- * A ratchet session, field for field (`RatchetSessionState` in Swift).
- */
-data class ImportSessionData (
-    /**
-     * The root key (32 bytes).
-     */
-    var `root`: kotlin.ByteArray
-    , 
-    /**
-     * My ratchet HQC public key.
-     */
-    var `ratchetPublicKey`: kotlin.ByteArray
-    , 
-    /**
-     * My ratchet HQC secret key.
-     */
-    var `ratchetSecretKey`: kotlin.ByteArray
-    , 
-    /**
-     * The peer's advertised ratchet key, once heard.
-     */
-    var `peerRatchetPublicKey`: kotlin.ByteArray?
-    , 
-    /**
-     * The sending chain.
-     */
-    var `send`: ImportChain?
-    , 
-    /**
-     * The receiving chain.
-     */
-    var `recv`: ImportChain?
-    , 
-    /**
-     * Length of the previous sending chain.
-     */
-    var `previousSendCount`: kotlin.UInt
-    , 
-    /**
-     * Keys for messages that have not arrived yet, oldest first.
-     */
-    var `skipped`: List<ImportSkippedKey>
-    , 
-    /**
-     * The init header, repeated until the peer answers.
-     */
-    var `pendingInit`: ImportInit?
-    , 
-    /**
-     * Chains already stepped into (16 bytes each), newest last.
-     */
-    var `seenChains`: List<kotlin.ByteArray>
-    , 
-    /**
-     * Messages sent on the current sending chain.
-     */
-    var `sentOnChain`: kotlin.UInt
-    , 
-    /**
-     * When the current sending chain started, in milliseconds.
-     */
-    var `chainStartedAt`: kotlin.Long
-    
-){
-    
-
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeImportSessionData: FfiConverterRustBuffer<ImportSessionData> {
-    override fun read(buf: ByteBuffer): ImportSessionData {
-        return ImportSessionData(
-            FfiConverterByteArray.read(buf),
-            FfiConverterByteArray.read(buf),
-            FfiConverterByteArray.read(buf),
-            FfiConverterOptionalByteArray.read(buf),
-            FfiConverterOptionalTypeImportChain.read(buf),
-            FfiConverterOptionalTypeImportChain.read(buf),
-            FfiConverterUInt.read(buf),
-            FfiConverterSequenceTypeImportSkippedKey.read(buf),
-            FfiConverterOptionalTypeImportInit.read(buf),
-            FfiConverterSequenceByteArray.read(buf),
-            FfiConverterUInt.read(buf),
-            FfiConverterLong.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: ImportSessionData) = (
-            FfiConverterByteArray.allocationSize(value.`root`) +
-            FfiConverterByteArray.allocationSize(value.`ratchetPublicKey`) +
-            FfiConverterByteArray.allocationSize(value.`ratchetSecretKey`) +
-            FfiConverterOptionalByteArray.allocationSize(value.`peerRatchetPublicKey`) +
-            FfiConverterOptionalTypeImportChain.allocationSize(value.`send`) +
-            FfiConverterOptionalTypeImportChain.allocationSize(value.`recv`) +
-            FfiConverterUInt.allocationSize(value.`previousSendCount`) +
-            FfiConverterSequenceTypeImportSkippedKey.allocationSize(value.`skipped`) +
-            FfiConverterOptionalTypeImportInit.allocationSize(value.`pendingInit`) +
-            FfiConverterSequenceByteArray.allocationSize(value.`seenChains`) +
-            FfiConverterUInt.allocationSize(value.`sentOnChain`) +
-            FfiConverterLong.allocationSize(value.`chainStartedAt`)
-    )
-
-    override fun write(value: ImportSessionData, buf: ByteBuffer) {
-            FfiConverterByteArray.write(value.`root`, buf)
-            FfiConverterByteArray.write(value.`ratchetPublicKey`, buf)
-            FfiConverterByteArray.write(value.`ratchetSecretKey`, buf)
-            FfiConverterOptionalByteArray.write(value.`peerRatchetPublicKey`, buf)
-            FfiConverterOptionalTypeImportChain.write(value.`send`, buf)
-            FfiConverterOptionalTypeImportChain.write(value.`recv`, buf)
-            FfiConverterUInt.write(value.`previousSendCount`, buf)
-            FfiConverterSequenceTypeImportSkippedKey.write(value.`skipped`, buf)
-            FfiConverterOptionalTypeImportInit.write(value.`pendingInit`, buf)
-            FfiConverterSequenceByteArray.write(value.`seenChains`, buf)
-            FfiConverterUInt.write(value.`sentOnChain`, buf)
-            FfiConverterLong.write(value.`chainStartedAt`, buf)
-    }
-}
-
-
-
-/**
- * A skipped message key.
- */
-data class ImportSkippedKey (
-    /**
-     * The chain id (16 bytes).
-     */
-    var `chain`: kotlin.ByteArray
-    , 
-    /**
-     * The index.
-     */
-    var `n`: kotlin.UInt
-    , 
-    /**
-     * The message key (32 bytes).
-     */
-    var `key`: kotlin.ByteArray
-    
-){
-    
-
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeImportSkippedKey: FfiConverterRustBuffer<ImportSkippedKey> {
-    override fun read(buf: ByteBuffer): ImportSkippedKey {
-        return ImportSkippedKey(
-            FfiConverterByteArray.read(buf),
-            FfiConverterUInt.read(buf),
-            FfiConverterByteArray.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: ImportSkippedKey) = (
-            FfiConverterByteArray.allocationSize(value.`chain`) +
-            FfiConverterUInt.allocationSize(value.`n`) +
-            FfiConverterByteArray.allocationSize(value.`key`)
-    )
-
-    override fun write(value: ImportSkippedKey, buf: ByteBuffer) {
-            FfiConverterByteArray.write(value.`chain`, buf)
-            FfiConverterUInt.write(value.`n`, buf)
-            FfiConverterByteArray.write(value.`key`, buf)
     }
 }
 
@@ -10424,38 +9565,6 @@ public object FfiConverterTypeVaultError : FfiConverterRustBuffer<VaultException
 /**
  * @suppress
  */
-public object FfiConverterOptionalUInt: FfiConverterRustBuffer<kotlin.UInt?> {
-    override fun read(buf: ByteBuffer): kotlin.UInt? {
-        if (buf.get().toInt() == 0) {
-            return null
-        }
-        return FfiConverterUInt.read(buf)
-    }
-
-    override fun allocationSize(value: kotlin.UInt?): ULong {
-        if (value == null) {
-            return 1UL
-        } else {
-            return 1UL + FfiConverterUInt.allocationSize(value)
-        }
-    }
-
-    override fun write(value: kotlin.UInt?, buf: ByteBuffer) {
-        if (value == null) {
-            buf.put(0)
-        } else {
-            buf.put(1)
-            FfiConverterUInt.write(value, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
 public object FfiConverterOptionalLong: FfiConverterRustBuffer<kotlin.Long?> {
     override fun read(buf: ByteBuffer): kotlin.Long? {
         if (buf.get().toInt() == 0) {
@@ -10542,166 +9651,6 @@ public object FfiConverterOptionalByteArray: FfiConverterRustBuffer<kotlin.ByteA
         } else {
             buf.put(1)
             FfiConverterByteArray.write(value, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
-public object FfiConverterOptionalTypeImportChain: FfiConverterRustBuffer<ImportChain?> {
-    override fun read(buf: ByteBuffer): ImportChain? {
-        if (buf.get().toInt() == 0) {
-            return null
-        }
-        return FfiConverterTypeImportChain.read(buf)
-    }
-
-    override fun allocationSize(value: ImportChain?): ULong {
-        if (value == null) {
-            return 1UL
-        } else {
-            return 1UL + FfiConverterTypeImportChain.allocationSize(value)
-        }
-    }
-
-    override fun write(value: ImportChain?, buf: ByteBuffer) {
-        if (value == null) {
-            buf.put(0)
-        } else {
-            buf.put(1)
-            FfiConverterTypeImportChain.write(value, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
-public object FfiConverterOptionalTypeImportInit: FfiConverterRustBuffer<ImportInit?> {
-    override fun read(buf: ByteBuffer): ImportInit? {
-        if (buf.get().toInt() == 0) {
-            return null
-        }
-        return FfiConverterTypeImportInit.read(buf)
-    }
-
-    override fun allocationSize(value: ImportInit?): ULong {
-        if (value == null) {
-            return 1UL
-        } else {
-            return 1UL + FfiConverterTypeImportInit.allocationSize(value)
-        }
-    }
-
-    override fun write(value: ImportInit?, buf: ByteBuffer) {
-        if (value == null) {
-            buf.put(0)
-        } else {
-            buf.put(1)
-            FfiConverterTypeImportInit.write(value, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
-public object FfiConverterOptionalTypeImportPrekeysData: FfiConverterRustBuffer<ImportPrekeysData?> {
-    override fun read(buf: ByteBuffer): ImportPrekeysData? {
-        if (buf.get().toInt() == 0) {
-            return null
-        }
-        return FfiConverterTypeImportPrekeysData.read(buf)
-    }
-
-    override fun allocationSize(value: ImportPrekeysData?): ULong {
-        if (value == null) {
-            return 1UL
-        } else {
-            return 1UL + FfiConverterTypeImportPrekeysData.allocationSize(value)
-        }
-    }
-
-    override fun write(value: ImportPrekeysData?, buf: ByteBuffer) {
-        if (value == null) {
-            buf.put(0)
-        } else {
-            buf.put(1)
-            FfiConverterTypeImportPrekeysData.write(value, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
-public object FfiConverterOptionalTypeImportScheduleData: FfiConverterRustBuffer<ImportScheduleData?> {
-    override fun read(buf: ByteBuffer): ImportScheduleData? {
-        if (buf.get().toInt() == 0) {
-            return null
-        }
-        return FfiConverterTypeImportScheduleData.read(buf)
-    }
-
-    override fun allocationSize(value: ImportScheduleData?): ULong {
-        if (value == null) {
-            return 1UL
-        } else {
-            return 1UL + FfiConverterTypeImportScheduleData.allocationSize(value)
-        }
-    }
-
-    override fun write(value: ImportScheduleData?, buf: ByteBuffer) {
-        if (value == null) {
-            buf.put(0)
-        } else {
-            buf.put(1)
-            FfiConverterTypeImportScheduleData.write(value, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
-public object FfiConverterOptionalTypeImportSessionData: FfiConverterRustBuffer<ImportSessionData?> {
-    override fun read(buf: ByteBuffer): ImportSessionData? {
-        if (buf.get().toInt() == 0) {
-            return null
-        }
-        return FfiConverterTypeImportSessionData.read(buf)
-    }
-
-    override fun allocationSize(value: ImportSessionData?): ULong {
-        if (value == null) {
-            return 1UL
-        } else {
-            return 1UL + FfiConverterTypeImportSessionData.allocationSize(value)
-        }
-    }
-
-    override fun write(value: ImportSessionData?, buf: ByteBuffer) {
-        if (value == null) {
-            buf.put(0)
-        } else {
-            buf.put(1)
-            FfiConverterTypeImportSessionData.write(value, buf)
         }
     }
 }
@@ -10858,34 +9807,6 @@ public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.Str
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterString.write(it, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
-public object FfiConverterSequenceByteArray: FfiConverterRustBuffer<List<kotlin.ByteArray>> {
-    override fun read(buf: ByteBuffer): List<kotlin.ByteArray> {
-        val len = buf.getInt()
-        return List<kotlin.ByteArray>(len) {
-            FfiConverterByteArray.read(buf)
-        }
-    }
-
-    override fun allocationSize(value: List<kotlin.ByteArray>): ULong {
-        val sizeForLength = 4UL
-        val sizeForItems = value.map { FfiConverterByteArray.allocationSize(it) }.sum()
-        return sizeForLength + sizeForItems
-    }
-
-    override fun write(value: List<kotlin.ByteArray>, buf: ByteBuffer) {
-        buf.putInt(value.size)
-        value.iterator().forEach {
-            FfiConverterByteArray.write(it, buf)
         }
     }
 }
@@ -11054,174 +9975,6 @@ public object FfiConverterSequenceTypeHeader: FfiConverterRustBuffer<List<Header
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeHeader.write(it, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
-public object FfiConverterSequenceTypeImportMessageData: FfiConverterRustBuffer<List<ImportMessageData>> {
-    override fun read(buf: ByteBuffer): List<ImportMessageData> {
-        val len = buf.getInt()
-        return List<ImportMessageData>(len) {
-            FfiConverterTypeImportMessageData.read(buf)
-        }
-    }
-
-    override fun allocationSize(value: List<ImportMessageData>): ULong {
-        val sizeForLength = 4UL
-        val sizeForItems = value.map { FfiConverterTypeImportMessageData.allocationSize(it) }.sum()
-        return sizeForLength + sizeForItems
-    }
-
-    override fun write(value: List<ImportMessageData>, buf: ByteBuffer) {
-        buf.putInt(value.size)
-        value.iterator().forEach {
-            FfiConverterTypeImportMessageData.write(it, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
-public object FfiConverterSequenceTypeImportOneTimeKey: FfiConverterRustBuffer<List<ImportOneTimeKey>> {
-    override fun read(buf: ByteBuffer): List<ImportOneTimeKey> {
-        val len = buf.getInt()
-        return List<ImportOneTimeKey>(len) {
-            FfiConverterTypeImportOneTimeKey.read(buf)
-        }
-    }
-
-    override fun allocationSize(value: List<ImportOneTimeKey>): ULong {
-        val sizeForLength = 4UL
-        val sizeForItems = value.map { FfiConverterTypeImportOneTimeKey.allocationSize(it) }.sum()
-        return sizeForLength + sizeForItems
-    }
-
-    override fun write(value: List<ImportOneTimeKey>, buf: ByteBuffer) {
-        buf.putInt(value.size)
-        value.iterator().forEach {
-            FfiConverterTypeImportOneTimeKey.write(it, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
-public object FfiConverterSequenceTypeImportPeerData: FfiConverterRustBuffer<List<ImportPeerData>> {
-    override fun read(buf: ByteBuffer): List<ImportPeerData> {
-        val len = buf.getInt()
-        return List<ImportPeerData>(len) {
-            FfiConverterTypeImportPeerData.read(buf)
-        }
-    }
-
-    override fun allocationSize(value: List<ImportPeerData>): ULong {
-        val sizeForLength = 4UL
-        val sizeForItems = value.map { FfiConverterTypeImportPeerData.allocationSize(it) }.sum()
-        return sizeForLength + sizeForItems
-    }
-
-    override fun write(value: List<ImportPeerData>, buf: ByteBuffer) {
-        buf.putInt(value.size)
-        value.iterator().forEach {
-            FfiConverterTypeImportPeerData.write(it, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
-public object FfiConverterSequenceTypeImportPendingData: FfiConverterRustBuffer<List<ImportPendingData>> {
-    override fun read(buf: ByteBuffer): List<ImportPendingData> {
-        val len = buf.getInt()
-        return List<ImportPendingData>(len) {
-            FfiConverterTypeImportPendingData.read(buf)
-        }
-    }
-
-    override fun allocationSize(value: List<ImportPendingData>): ULong {
-        val sizeForLength = 4UL
-        val sizeForItems = value.map { FfiConverterTypeImportPendingData.allocationSize(it) }.sum()
-        return sizeForLength + sizeForItems
-    }
-
-    override fun write(value: List<ImportPendingData>, buf: ByteBuffer) {
-        buf.putInt(value.size)
-        value.iterator().forEach {
-            FfiConverterTypeImportPendingData.write(it, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
-public object FfiConverterSequenceTypeImportSentData: FfiConverterRustBuffer<List<ImportSentData>> {
-    override fun read(buf: ByteBuffer): List<ImportSentData> {
-        val len = buf.getInt()
-        return List<ImportSentData>(len) {
-            FfiConverterTypeImportSentData.read(buf)
-        }
-    }
-
-    override fun allocationSize(value: List<ImportSentData>): ULong {
-        val sizeForLength = 4UL
-        val sizeForItems = value.map { FfiConverterTypeImportSentData.allocationSize(it) }.sum()
-        return sizeForLength + sizeForItems
-    }
-
-    override fun write(value: List<ImportSentData>, buf: ByteBuffer) {
-        buf.putInt(value.size)
-        value.iterator().forEach {
-            FfiConverterTypeImportSentData.write(it, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
-public object FfiConverterSequenceTypeImportSkippedKey: FfiConverterRustBuffer<List<ImportSkippedKey>> {
-    override fun read(buf: ByteBuffer): List<ImportSkippedKey> {
-        val len = buf.getInt()
-        return List<ImportSkippedKey>(len) {
-            FfiConverterTypeImportSkippedKey.read(buf)
-        }
-    }
-
-    override fun allocationSize(value: List<ImportSkippedKey>): ULong {
-        val sizeForLength = 4UL
-        val sizeForItems = value.map { FfiConverterTypeImportSkippedKey.allocationSize(it) }.sum()
-        return sizeForLength + sizeForItems
-    }
-
-    override fun write(value: List<ImportSkippedKey>, buf: ByteBuffer) {
-        buf.putInt(value.size)
-        value.iterator().forEach {
-            FfiConverterTypeImportSkippedKey.write(it, buf)
         }
     }
 }
@@ -11474,6 +10227,48 @@ public object FfiConverterSequenceTypeMediaKind: FfiConverterRustBuffer<List<Med
     UniffiLib.uniffi_hqchat_ffi_fn_func_report_categories(
     
         _status)
+}
+    )
+    }
+    
+
+        /**
+         * The rule for usernames in a few words, for the line under a field.
+         */ fun `usernameHint`(): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_hqchat_ffi_fn_func_username_hint(
+    
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * Why `raw`, trimmed, cannot be claimed as a username, in words for the
+         * person choosing it; nothing when it can.
+         */ fun `usernameRejection`(`raw`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_hqchat_ffi_fn_func_username_rejection(
+    
+        
+        FfiConverterString.lower(`raw`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * What a username field keeps of `raw` as the user types.
+         */ fun `usernameSanitized`(`raw`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_hqchat_ffi_fn_func_username_sanitized(
+    
+        
+        FfiConverterString.lower(`raw`),_status)
 }
     )
     }

@@ -142,6 +142,7 @@ xcrun swiftc -O $COV_FLAGS \
   "$HELPERS/UsernameRule.swift" "$HELPERS/UsernameClaim.swift" "$MODELS/AppError.swift" \
   "$HELPERS/GroupWords.swift" \
   "$LOG_SWIFT" \
+  "${CORE_FLAGS[@]}" \
   -o "$BINDIR/pureHelpersTests"
 "$BINDIR/pureHelpersTests"
 

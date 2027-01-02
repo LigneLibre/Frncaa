@@ -359,13 +359,66 @@ impl Core {
     /// is the week `now` falls in. Building the schedule takes seconds, so
     /// shells call this off their main thread.
     pub fn create_identity(&mut self, now: i64) -> Result<(), CoreError> {
+        self.needs_no_identity()?;
+        let identity = hqc::keypair_from_seed(&hqc::Seed::generate()?)?;
+        let schedule = Schedule::create(crate::schedule::chain_seed()?, epoch_for(secs(now)))?;
+        self.take_identity(identity, schedule)
+    }
+
+    /// The identity a 32-byte seed derives, with its seeded prekey schedule
+    /// starting at `epoch` (Unix seconds): the bot and the sims, whose ids
+    /// the server's settings name.
+    pub fn create_seeded_identity(&mut self, seed: [u8; 32], epoch: u64) -> Result<(), CoreError> {
+        self.needs_no_identity()?;
+        let schedule = Schedule::create(ChainState::seeded(&seed), epoch)?;
+        let identity = hqc::keypair_from_seed(&hqc::Seed::from_bytes(seed))?;
+        self.take_identity(identity, schedule)
+    }
+
+    fn needs_no_identity(&self) -> Result<(), CoreError> {
         if self.has_identity {
             return Err(CoreError::State(
                 "this profile already has an identity".into(),
             ));
         }
-        let identity = hqc::keypair_from_seed(&hqc::Seed::generate()?)?;
-        let schedule = Schedule::create(crate::schedule::chain_seed()?, epoch_for(secs(now)))?;
+        Ok(())
+    }
+
+    /// Makes `identity` this profile's, which has none yet. All or nothing: a
+    /// write that fails leaves a profile with no identity, which can be given
+    /// one again.
+    fn take_identity(&mut self, identity: KeyPair, schedule: Schedule) -> Result<(), CoreError> {
+        // What an interrupted attempt left is sealed under a data key that is
+        // gone, and would keep a conversation from ever opening again.
+        self.clear_data();
+        let result = self.write_identity(identity, schedule);
+        if result.is_err() {
+            self.clear_data();
+            self.unlocked = None;
+            self.names = None;
+            self.me = None;
+        }
+        result
+    }
+
+    /// Deletes the prekey tree, the activity record and every session,
+    /// message and pending frame in the store.
+    fn clear_data(&self) {
+        self.store.delete(persist::SCHEDULE.into());
+        self.store.delete(persist::ACTIVITY.into());
+        for prefix in [
+            persist::SESSION_PREFIX,
+            persist::MESSAGE_PREFIX,
+            persist::PENDING_PREFIX,
+        ] {
+            for slot in self.store.list(prefix.into()) {
+                self.store.delete(slot);
+            }
+        }
+        self.forget_slots(None);
+    }
+
+    fn write_identity(&mut self, identity: KeyPair, schedule: Schedule) -> Result<(), CoreError> {
         let tier = self.vault.create()?;
         let mut data_key = Zeroizing::new([0u8; 32]);
         getrandom::fill(data_key.as_mut()).map_err(|_| CoreError::State("no entropy".into()))?;
@@ -379,9 +432,10 @@ impl Core {
             sessions: HashMap::new(),
             saved: Mutex::default(),
         });
-        self.has_identity = true;
         self.save_schedule()?;
+        // Last: until `state` exists the profile has no identity.
         self.save_state()?;
+        self.has_identity = true;
         self.tier = tier;
         self.emit(Effect::TierChanged(tier));
         Ok(())

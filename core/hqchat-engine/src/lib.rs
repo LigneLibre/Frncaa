@@ -6,9 +6,9 @@
 //! UI updates. The engine never touches a socket, a file or the clock; it
 //! reaches the hardware key and storage through two synchronous callbacks,
 //! [`KeyVault`] and [`Store`]. In normal use no secret key, ratchet state or
-//! root key crosses this API; the exceptions are an import (the old app's
-//! secrets come in, once), the vault's ECDH result, and the Node software
-//! vault's `deviceKey`, which the bot must keep somewhere.
+//! root key crosses this API; the exceptions are the seed of a headless
+//! client's identity, the vault's ECDH result, and the Node software vault's
+//! `deviceKey`, which the bot must keep somewhere.
 
 mod auth;
 mod convo;
@@ -22,7 +22,6 @@ mod hide_link;
 mod hide_profile;
 mod hide_sender;
 mod http;
-mod import;
 mod jitter;
 mod media;
 mod net;
@@ -34,15 +33,13 @@ mod schedule;
 mod slots;
 pub mod software;
 mod types;
+pub mod username;
 pub mod words;
 
 pub use directory::safety_number;
 pub use effect::{Action, CloseReason, ConnState, Effect, Endpoint, Method, UnlockReason};
 pub use engine::Engine;
 pub use hqchat_protocol::media::MediaKind;
-pub use import::{
-    Import, ImportIdentity, ImportMessage, ImportPeer, ImportPending, ImportPrekeys, ImportSchedule,
-};
 pub use net::hqn_key_fingerprint;
 pub use ports::{FileSource, KeyVault, Store, StoreError, Tier, VaultError};
 pub use schedule::{build_tree, seeded_record};

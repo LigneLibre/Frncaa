@@ -263,13 +263,6 @@ export interface EngineOptions {
   hide?: boolean;
 }
 
-/** What `importLegacy` did. */
-export interface CoreImport {
-  effects: CoreEffect[];
-  /** Friends whose session could not be read: imported without one. */
-  unreadable: string[];
-}
-
 export interface CoreMessage {
   msgId: string;
   peer: string;
@@ -422,11 +415,11 @@ export interface Engine {
   /** A new identity, whose prekey schedule starts in the week of `now` (ms). */
   createIdentity(now: number): CoreEffect[];
   /**
-   * The bot's seed, with its seeded prekey schedule starting at `epoch` (Unix
-   * seconds on a week boundary; the id commits to it), and the TS reference
-   * client's state file, into a profile with no identity.
+   * The identity `seed` derives, with its seeded prekey schedule starting at
+   * `epoch` (Unix seconds on a week boundary; the id commits to it), into a
+   * profile with no identity.
    */
-  importLegacy(seed: Buffer, epoch: number, stateJson: string | null, now: number): CoreImport;
+  createSeededIdentity(seed: Buffer, epoch: number): CoreEffect[];
   start(now: number, network: string): CoreEffect[];
   unlock(now: number): CoreEffect[];
   lock(): CoreEffect[];
@@ -531,6 +524,14 @@ export interface CoreAddon {
   readonly MQTT_PROOF_NONCE_TTL_SECONDS: number;
   readonly PEER_ID_LENGTH: number;
   readonly HQC_PUBLIC_KEY_BYTES: number;
+  readonly PREKEY_COUNT: number;
+  readonly PREKEY_PATH_LENGTH: number;
+  readonly PREKEY_PUBLISH_AHEAD: number;
+  readonly GROUP_MAX_MEMBERS: number;
+  /** Whether `name`, exactly as written, has the form of a username. */
+  isUsername(name: string): boolean;
+  /** Whether a username is reserved for the deployment's own accounts. */
+  isReservedUsername(name: string): boolean;
   readonly HQC_REVISION: string;
   readonly PROTOCOL_REVISION: string;
   readonly HQN_VERSION: number;
@@ -597,6 +598,12 @@ export const CORE_EXPORTS: readonly (keyof CoreAddon)[] = [
   "MQTT_PROOF_NONCE_TTL_SECONDS",
   "PEER_ID_LENGTH",
   "HQC_PUBLIC_KEY_BYTES",
+  "PREKEY_COUNT",
+  "PREKEY_PATH_LENGTH",
+  "PREKEY_PUBLISH_AHEAD",
+  "GROUP_MAX_MEMBERS",
+  "isUsername",
+  "isReservedUsername",
   "HQC_REVISION",
   "PROTOCOL_REVISION",
   "HQN_VERSION",

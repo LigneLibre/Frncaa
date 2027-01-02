@@ -87,7 +87,7 @@ state or root key ever crosses the boundary.**
 Engine::new(config, vault: KeyVault, store: Store) -> Engine
 
 commands (each returns Vec<Effect>)          effects (the shell carries them out)
-  create_identity · import · start             Http { req, method, path, authorization, body }
+  create_identity · start                      Http { req, method, path, authorization, body }
   unlock · lock · tick(now) · set_presence     Open { conn, endpoint } · Write · Close
   send_text · retry · mark_read                Timer { at } · NeedUnlock { reason }
   invite · cancel · accept · remove            MessageAdded · MessageStatus
@@ -141,7 +141,7 @@ the exports):
 | `parseConnectProof`, `isFreshTimestamp`, `verifyConnectProof`, `isSigningKey`, `MQTT_PROOF_NONCE_TTL_SECONDS` | `/mqtt/authn`, `/auth/verify` and `/auth/refresh` (a registered key must be a canonical, non-small-order Ed25519 point) |
 | `peerId`, `isPeerId`, `keyMatchesId`, `conversationTopic`, `handshakeTopic`, `PEER_ID_LENGTH` | routes, the users table, EMQX revocation |
 | `GatewayKeyPair` (built once at startup from the key seeds; its `decapsulate` runs on the libuv pool and returns an opaque `HqnSecret`), `HqnGatewayHandshake`, `HqnTransport`, `hqnMsg1Length`, `hqnFrame`, `HQN_VERSION` | `hqcat-noise-gw`: the HQC secret key and the shared secrets stay in the core |
-| `hqcKeypairFromSeed`, `deviceKeyFromSeed`, `Engine` with `importLegacy` | `hqcat-bot` (through `services/common/src/core-client.ts`): its identity and device key derive from its seed, and nothing secret is stored; the core scenario |
+| `hqcKeypairFromSeed`, `deviceKeyFromSeed`, `Engine` with `createSeededIdentity` | `hqcat-bot` (through `services/common/src/core-client.ts`): its identity and device key derive from its seed, and nothing secret is stored; the core scenario |
 | `hqcEncapsulate`, `hqcDecapsulate` | tests only |
 
 TypeScript keeps HTTP, Postgres, EMQX hooks and the push bridge. The bot runs
@@ -162,7 +162,7 @@ the core (`hqchat-verdict`), as they compare it with the Swift app.
 | Secrets | `zeroize`d; never uniffi records, only fields of opaque objects |
 | Threads | `Engine` is `Send + Sync` with internal locking; no call blocks on I/O. Swift wraps it in an actor, Kotlin in a single-thread dispatcher |
 | Persisted state | `state` (identity, prekeys, directory, outbox, a data key) sealed under P-256 ECDH with the device key joined with the vault's state secret, written only while unlocked. Sessions (`session/{peer tag}`) and messages (`msg/{peer tag}/{time}/{id tag}`) under the data key, where a tag is an HMAC under a key derived from the data key, so slot names list no friend and no message id; frames that arrive locked (`pending/…`) sealed to the device key alone (they are ratchet ciphertext already). Versioned postcard; every blob bound to its key as AAD |
-| Existing installs | a one-time importer reads today's Swift-encoded identity, sessions and message rows and rewrites them in the core format |
+| Existing installs | a profile from before HQC v5.1 cannot be carried over: its keys open nothing any more. The app says so and makes a new identity |
 | Drift | bindings generated at build time, never edited; `core_api_version()` checked at startup |
 
 ### Targets
@@ -369,9 +369,9 @@ Windows gets runner jobs for the vault and the MSIX; Apple stays on
   Kotlin bindings first found error fields named `message`, which clash with
   `Throwable.message`: they are `reason` in every binding.
 - The at-rest format is the core's own: opening what the Apple app sealed
-  (its Secure Enclave ECIES rows) is the importer's job
-  (`apps/apple/HQChat/Migration/`), run once per profile on the first unlock
-  after the update, then deleted a few weeks after that release.
+  (its Secure Enclave ECIES rows) was an importer's job, removed once HQC v5.1
+  made those keys unusable. `apps/apple/HQChat/Migration/` only deletes what
+  such a profile left behind.
 - The server accepts APNs device tokens (`ios`, `macos`) and FCM registration
   tokens (`android`, production only, kept as registered). FCM sends need
   `FCM_SERVICE_ACCOUNT` (or `_FILE`), the Firebase service-account JSON;

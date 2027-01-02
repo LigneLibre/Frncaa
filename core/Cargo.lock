@@ -1147,15 +1147,12 @@ dependencies = [
 name = "hqchat-ffi"
 version = "0.1.0"
 dependencies = [
- "hqc",
  "hqchat-engine",
  "hqchat-media-sandbox",
  "hqchat-media-wasm-host",
- "hqchat-protocol",
  "hqchat-safety",
  "thiserror",
  "uniffi",
- "zeroize",
 ]
 
 [[package]]
@@ -1193,7 +1190,6 @@ dependencies = [
 name = "hqchat-node"
 version = "0.1.0"
 dependencies = [
- "base64 0.22.1",
  "hex",
  "hqc",
  "hqchat-engine",
@@ -1201,8 +1197,6 @@ dependencies = [
  "napi",
  "napi-build",
  "napi-derive",
- "serde_json",
- "zeroize",
 ]
 
 [[package]]

@@ -1,4 +1,4 @@
-import { isPeerId } from "@hqchat/common/core";
+import { core, isPeerId } from "@hqchat/common/core";
 import type { PoolClient } from "pg";
 import { type GroupEffects, leaveAllGroups } from "./groups";
 import { one, q, tx } from "./pg";
@@ -23,31 +23,6 @@ export interface Moved {
   /** What leaving the groups its v2 id was in leaves to do at the broker. */
   groups: GroupEffects;
 }
-
-const RESERVED_USERNAMES = new Set([
-  "admin",
-  "administrator",
-  "root",
-  "system",
-  "support",
-  "help",
-  "contact",
-  "info",
-  "security",
-  "test",
-  "tester",
-  "bot",
-  "moderator",
-  "mod",
-  "staff",
-  "team",
-  "owner",
-  "founder",
-  "helper",
-  "hqchat",
-  "frnca",
-  "frncaa",
-]);
 
 /**
  * Deletes everything stored about an account, except reports filed against it
@@ -363,8 +338,8 @@ export const users = {
    * with whether the name changed: false when `id` already held it.
    */
   async setUsername(id: string, username: string, reservedOwner: string | null = null): Promise<boolean> {
-    if (!/^[a-zA-Z0-9_]{3,32}$/.test(username)) throw new Error("INVALID_USERNAME");
-    if (RESERVED_USERNAMES.has(username.toLowerCase()) && id !== reservedOwner) throw new Error("USERNAME_RESERVED");
+    if (!core.isUsername(username)) throw new Error("INVALID_USERNAME");
+    if (core.isReservedUsername(username) && id !== reservedOwner) throw new Error("USERNAME_RESERVED");
     const owner = await users.getIdByUsername(username);
     if (owner === id) return false;
     if (owner) throw new Error("USERNAME_TAKEN");
